@@ -11,7 +11,8 @@ This log records what ran, what it produced, and what is still blocked.
 |---|---|
 | Portfolio app (Django + React/TS) | Complete, builds, serves locally on 127.0.0.1:8000 |
 | Research pipelines | All three ran; JSON artifacts in `analysis_artifacts/` |
-| Four Heroku repos | Upgraded in place on `main`, committed locally, **push pending** |
+| Four Heroku repos | Upgraded in place and pushed to `main` (see §3) |
+| Portfolio repo | Pushed to https://github.com/moazAlhomsi/moaz.page at `ef298ce` |
 | Copy audit | Zero banned-word matches after one rewrite (`harness` → `fuzz targets`) |
 | Live deploy to `https://moaz.page` | **Blocked**: no Cloudflare API token, apex has no A/AAAA record |
 
@@ -450,8 +451,21 @@ to nothing, so a live deploy and live curl checks are impossible from here.
 
 ### GitHub
 
-The portfolio repo has no remote yet. The four upgraded repos are committed on
-`main` locally and need `git push origin main` from a machine with credentials.
+All four upgraded repos are pushed to `main`:
+
+```
+test_analysis   794a1b0..c73e1d0
+Car-Evaluation  962b85e..4168d1f
+Geometry_APP    f4a2e26..49c180e
+Bank_Campaign   7e09943..14c239a
+```
+
+The portfolio repository was created and pushed:
+
+```
+https://github.com/moazAlhomsi/moaz.page
+main = ef298ce3722b51977f308ce82474f76559ce7c23
+```
 
 ### Skill receipt — Phase 5
 
