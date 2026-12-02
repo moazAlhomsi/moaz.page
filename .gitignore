@@ -8,7 +8,6 @@ server/staticfiles/
 # Node
 web/node_modules/
 web/dist/
-server/portfolio/static/dist/
 
 # Research scratch (artifacts are committed; raw data and logs are not)
 analysis_pipelines/data/*
