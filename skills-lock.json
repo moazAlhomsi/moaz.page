@@ -1,0 +1,208 @@
+{
+  "skills": {
+    "aeon": {
+      "commit": "4c84072e38c381581b8217a314211d24cc20a4d3",
+      "computedHash": "7cecc614b035271ffa713840b3d8cf36a84478c3a6bfc79be248dd60b5a1fda7",
+      "skillPath": "skills/aeon/SKILL.md",
+      "source": "kist-aix/scientific-agent-skills",
+      "sourceType": "github"
+    },
+    "agent-browser": {
+      "commit": "31c66694b2e36e4c7b191f63dd92d564223c3c60",
+      "computedHash": "a0dfac7503f69bcf529b2660fc79964064c4f179eb65695904ddc45fc0d99d20",
+      "skillPath": "skills/agent-browser/SKILL.md",
+      "source": "vercel-labs/agent-browser",
+      "sourceType": "github"
+    },
+    "backtesting-trading-strategies": {
+      "commit": "32c4bf72aefd3f3213c5bede13f84fc412957a37",
+      "computedHash": "d57a3b3025e106b2d5e54ba756c3f47c58fa01fc18fec8acf80774635e7774fb",
+      "skillPath": "skills/backtesting-trading-strategies/SKILL.md",
+      "source": "aAAaqwq/AGI-Super-Team",
+      "sourceType": "github"
+    },
+    "building-quantitative-trading-models": {
+      "commit": "f6446270e398d005cf996c6953d02667d534b48a",
+      "computedHash": "487fe563c72abd527c85ad8fdd16006b53582c8bb8899e6c47b3b8bb3195940d",
+      "skillPath": "skills/finance/building-quantitative-trading-models/SKILL.md",
+      "source": "CaseMark/skills",
+      "sourceType": "github"
+    },
+    "copywriting": {
+      "commit": "68882ca594fc09dccb6385118df4b06ded66a26e",
+      "computedHash": "6b86be15d7e8397c27d339fbcbf72718854f96f096ca617889e45b5b8174c393",
+      "skillPath": "skills/copywriting/SKILL.md",
+      "source": "coreyhaines31/marketingskills",
+      "sourceType": "github"
+    },
+    "data-visualization": {
+      "commit": "7c79abd1e3d642ae1c56c128d65c9e818d121c33",
+      "computedHash": "2d313aa0dc3624db43c11139b10cb2e3e7a264fae1a687ad097d3d0a2fad016b",
+      "skillPath": "data/skills/data-visualization/SKILL.md",
+      "source": "anthropics/knowledge-work-plugins",
+      "sourceType": "github"
+    },
+    "django-expert": {
+      "commit": "b8af2688d994747666e6a793d441365807d6772f",
+      "computedHash": "b027ed85754934c15a43c7e86b932ea202b4ddba0996be7f4bbb4990e51aa931",
+      "skillPath": "skills/django-expert/SKILL.md",
+      "source": "vintasoftware/django-ai-plugins",
+      "sourceType": "github"
+    },
+    "django-security": {
+      "commit": "57cb1d89eea2b4d00569ccb8361a08c3e3699c01",
+      "computedHash": "4afcfee2c91fdf89efcb8c921a2c4e0880580ef5b837fed82e703ede8c49d296",
+      "skillPath": "skills/cybersecurity/django-security/SKILL.md",
+      "source": "nistaltalson/essential-claude-skills",
+      "sourceType": "github"
+    },
+    "executing-plans": {
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "computedHash": "58b364f6e3f64602c7cfd0b34ceaad9de95d41fe7e4b46b274843ba19fc01ccc",
+      "skillPath": "skills/executing-plans/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "exploratory-data-analysis": {
+      "commit": "4c84072e38c381581b8217a314211d24cc20a4d3",
+      "computedHash": "7ae5e1e2736eb50620e00a07286a6b210217f0923b9780d15ac64f1f959cf58b",
+      "skillPath": "skills/exploratory-data-analysis/SKILL.md",
+      "source": "kist-aix/scientific-agent-skills",
+      "sourceType": "github"
+    },
+    "ml-for-research": {
+      "commit": "6cffda43d7cd6c07c563e2f2e24a88a615bcf003",
+      "computedHash": "134c87d68c4ae3431553101a90ef53d57066ff52b6981a83a8933a4f796f2ee4",
+      "skillPath": "skills/00-universal/ml-for-research/SKILL.md",
+      "source": "xjtulyc/awesome-rosetta-skills",
+      "sourceType": "github"
+    },
+    "pdf": {
+      "commit": "6e83444ffacecd38b93d1be8381967de84a427f6",
+      "computedHash": "c9c58ce1e1c334d4beb50dfe97aee27aee1d074aed17b3aa1df03b8982028200",
+      "skillPath": "skills/pdf/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "pytorch-patterns": {
+      "commit": "57cb1d89eea2b4d00569ccb8361a08c3e3699c01",
+      "computedHash": "27f10c0703d3673e050b2200d12aafdc1542352a13d5a2ba6511a7fd31e370fd",
+      "skillPath": "skills/ai-engineering/pytorch-patterns/SKILL.md",
+      "source": "NISTALTALSON/essential-claude-skills",
+      "sourceType": "github"
+    },
+    "scientific-visualization": {
+      "commit": "390f5146bf3c1877cf15636a3dd7b775e4f0f185",
+      "computedHash": "4a2a22362354c474b0288c6f9a77535c87792eba8bc5eb7ed1473e79c2d7d400",
+      "skillPath": "skills/scientific-visualization/SKILL.md",
+      "source": "zsx-1215/scientific-agent-skills",
+      "sourceType": "github"
+    },
+    "scientific-writing": {
+      "commit": "390f5146bf3c1877cf15636a3dd7b775e4f0f185",
+      "computedHash": "6fd1a3494798530496b54a3a71262a15805b9edaa3e441254cdc0127b57940fa",
+      "skillPath": "skills/scientific-writing/SKILL.md",
+      "source": "zsx-1215/scientific-agent-skills",
+      "sourceType": "github"
+    },
+    "scikit-learn": {
+      "commit": "6ac2a15e3933b88cd94f81fc68ac9f7f639b7798",
+      "computedHash": "e9a84aaad1e00974b2a2820a294b794da05d7946103bc6af2d6f5a4924f8a48d",
+      "skillPath": "scientific-skills/scikit-learn/SKILL.md",
+      "source": "thegovind/claude-scientific-skills",
+      "sourceType": "github"
+    },
+    "seo-audit": {
+      "commit": "68882ca594fc09dccb6385118df4b06ded66a26e",
+      "computedHash": "537ccf84d4a257cb1b6a9a3643fe56738632989768e1823ffe206ad1c64cd68a",
+      "skillPath": "skills/seo-audit/SKILL.md",
+      "source": "coreyhaines31/marketingskills",
+      "sourceType": "github"
+    },
+    "statistical-analysis": {
+      "commit": "390f5146bf3c1877cf15636a3dd7b775e4f0f185",
+      "computedHash": "9c1a25d3ca1f5880889137d34ce3ce6ba3172935593f30c891ce76395cfc5159",
+      "skillPath": "skills/statistical-analysis/SKILL.md",
+      "source": "zsx-1215/scientific-agent-skills",
+      "sourceType": "github"
+    },
+    "statsmodels": {
+      "commit": "894c301551c52ea8cab8c2757c0363dcfa40e9fa",
+      "computedHash": "8c9aec985e49d325a70ae6d2c52f2e369ef863c3d52fa3ac4ee925e2207724bd",
+      "skillPath": "backend/cli/skills/coding/statsmodels/SKILL.md",
+      "source": "synthetic-sciences/openscience",
+      "sourceType": "github"
+    },
+    "tailwind-design-system": {
+      "commit": "e66c24f24d475dff3d34cc3042038b4003ced44e",
+      "computedHash": "c807f0c9619e8c389879f55846c2e395956f1073ab6d01a93fbb30b340015ab1",
+      "skillPath": "plugins/frontend-mobile-development/skills/tailwind-design-system/SKILL.md",
+      "source": "wshobson/agents",
+      "sourceType": "github"
+    },
+    "time-series": {
+      "commit": "eedea7234d7823a10d02c8cc7d1a0bccaf5320fb",
+      "computedHash": "d44deff2e4a943c5c1afb20842c44f10e14ff22d12562b9876814ed8fff41c7b",
+      "skillPath": "skills/time-series/SKILL.md",
+      "source": "pluginagentmarketplace/custom-plugin-ai-data-scientist",
+      "sourceType": "github"
+    },
+    "typescript-advanced-types": {
+      "commit": "e66c24f24d475dff3d34cc3042038b4003ced44e",
+      "computedHash": "34c5b3863fde1fc85981ac583ecaf0140471b374d0b7002ac5bc0bea2cf38b24",
+      "skillPath": "plugins/javascript-typescript/skills/typescript-advanced-types/SKILL.md",
+      "source": "wshobson/agents",
+      "sourceType": "github"
+    },
+    "vercel-composition-patterns": {
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "computedHash": "f711ed8b16162eaa712abbcdbbae6c926f86c57e60127735fecc3ad0dd85b3fa",
+      "skillPath": "skills/composition-patterns/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "vercel-react-best-practices": {
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "computedHash": "7991ed4fbecdac23f47c1a40c243e00a212a9e7f3604db93959b3ae11dffe299",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "verification-before-completion": {
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "computedHash": "09b0e3a4689c1c38a3b8fc6ef57a1d4165aa33c0013d546dbde9dd348941a319",
+      "skillPath": "skills/verification-before-completion/SKILL.md",
+      "source": "obra/superpowers",
+      "sourceType": "github"
+    },
+    "web-animation-framer-motion": {
+      "commit": "845a1f2833eedc494bb82e3172710c06cab547a1",
+      "computedHash": "c7f89bf26026f2142750d26a7494eb6699aa0ea7a9fb3743ad99a88b39285364",
+      "skillPath": "src/skills/web-animation-framer-motion/SKILL.md",
+      "source": "agents-inc/skills",
+      "sourceType": "github"
+    },
+    "web-dataviz-recharts": {
+      "commit": "845a1f2833eedc494bb82e3172710c06cab547a1",
+      "computedHash": "8521005f5240853c2a0934fd92df36a0d37757a6e3814b31add928ad9090cbe5",
+      "skillPath": "src/skills/web-dataviz-recharts/SKILL.md",
+      "source": "agents-inc/skills",
+      "sourceType": "github"
+    },
+    "web-design-guidelines": {
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "computedHash": "5994e4cfd86144903d2ba750f862b9e36af15e3297aac983679e347b99f6cb71",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "webapp-testing": {
+      "commit": "6e83444ffacecd38b93d1be8381967de84a427f6",
+      "computedHash": "48cd9a742a59250edec6db89cf081ef5465f365e2133f6d6c5e29c380b754b7d",
+      "skillPath": "skills/webapp-testing/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
