@@ -1,0 +1,61 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ meta.title }}</title>
+  <meta name="description" content="{{ meta.description }}" />
+  <link rel="canonical" href="{{ meta.canonical }}" />
+  <meta name="robots" content="index,follow,max-image-preview:large" />
+  <meta name="theme-color" content="#07090D" />
+  <meta name="author" content="Moaz Al Homsi" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Moaz Al Homsi" />
+  <meta property="og:title" content="{{ meta.og_title }}" />
+  <meta property="og:description" content="{{ meta.description }}" />
+  <meta property="og:url" content="{{ meta.canonical }}" />
+  <meta property="og:image" content="{{ meta.site }}/static/img/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="{{ meta.og_title }}" />
+  <meta name="twitter:description" content="{{ meta.description }}" />
+  <meta name="twitter:image" content="{{ meta.site }}/static/img/og.png" />
+
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+
+  <script type="application/ld+json" nonce="{{ csp_nonce }}">{{ json_ld|safe }}</script>
+  {% if style %}<link rel="stylesheet" href="{{ style }}" />{% endif %}
+</head>
+<body>
+  <div id="root"></div>
+
+  <noscript>
+    <div style="max-width:720px;margin:64px auto;padding:0 24px;font-family:Inter,system-ui,sans-serif;color:#E8EEF6;background:#07090D">
+      <h1 style="font-size:32px;line-height:1.1">Moaz Al Homsi</h1>
+      <p style="color:#94A6BB;line-height:1.7">
+        Economist and systems engineer. I forecast exchange rates, build AI operations platforms,
+        and publish the numbers that show whether either worked.
+      </p>
+      <ul style="color:#94A6BB;line-height:1.9">
+        <li>EUR/USD thesis, 2020 original and 2022-2026 extension</li>
+        <li>BTC/USD quantile forecasts with IBM Granite TTM-R3</li>
+        <li>D-LabZ and KROPT Shape Up, both live</li>
+        <li>Four Heroku apps upgraded to the heroku-26 stack</li>
+      </ul>
+      <p style="color:#94A6BB">
+        This site needs JavaScript for the charts. Email
+        <a style="color:#22D3EE" href="mailto:moaz.alhomsi@outlook.com">moaz.alhomsi@outlook.com</a>
+        if you would rather have the PDF.
+      </p>
+    </div>
+  </noscript>
+
+  {% if script %}<script type="module" src="{{ script }}"></script>{% endif %}
+</body>
+</html>

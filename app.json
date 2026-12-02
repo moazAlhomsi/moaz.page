@@ -1,0 +1,13 @@
+{
+  "name": "moaz-page",
+  "description": "Portfolio, research dashboards and project index for moaz.page",
+  "stack": "heroku-26",
+  "buildpacks": [{ "url": "heroku/python" }],
+  "env": {
+    "DJANGO_DEBUG": { "value": "0" },
+    "DJANGO_ALLOWED_HOSTS": { "value": "moaz.page,www.moaz.page,moaz-page.herokuapp.com" },
+    "DJANGO_CSRF_TRUSTED_ORIGINS": { "value": "https://moaz.page,https://www.moaz.page" },
+    "SITE_URL": { "value": "https://moaz.page" },
+    "DJANGO_SECRET_KEY": { "generator": "secret" }
+  }
+}

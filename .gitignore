@@ -1,0 +1,24 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+server/staticfiles/
+
+# Node
+web/node_modules/
+web/dist/
+server/portfolio/static/dist/
+
+# Research scratch (artifacts are committed; raw data and logs are not)
+analysis_pipelines/data/*
+!analysis_pipelines/data/.gitkeep
+analysis_pipelines/**/checkpoints/
+analysis_pipelines/**/model_out/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
