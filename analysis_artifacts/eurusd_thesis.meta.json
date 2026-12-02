@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at": "2026-12-02T23:38:22.670469+00:00",
+  "environment": {
+    "python": "3.14.3",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "gpu": "NVIDIA GeForce RTX 5060 Ti 16GB (sm_120)"
+  },
+  "methodology": {
+    "split": {
+      "train": [
+        "2000-01",
+        "2022-10"
+      ],
+      "test": [
+        "2022-11",
+        "2026-11"
+      ],
+      "test_months": 49
+    },
+    "features": {
+      "EURUSD": "FRED DEXUSEU (daily, monthly mean)",
+      "M2_DIFF": "US M2 (FRED M2SL) vs euro-area M3 (ECB BSI M30), YoY %",
+      "IND_DIFF": "S&P 500 vs EURO STOXX 50, monthly log return",
+      "EUROFX": "CFTC Commitments of Traders, Euro FX non-commercial net / open interest",
+      "EPU_DIFF": "US EPU (policyuncertainty.com) minus equal-weighted EA aggregate of Germany, France, Italy, Spain"
+    },
+    "dropped_features": [
+      "BOP_DIFF (euro-area monthly trade balance unavailable from the public endpoints at run time)"
+    ],
+    "publication_lag": "explanatory block shifted one month (t-1 information for a t+1 forecast)",
+    "ardl_spec": "ARDL(4,4,0,2,2,2) on first differences, re-estimated on the extended sample",
+    "bootstrap": "1000 stationary block-bootstrap residual paths, block length 6",
+    "xgboost": {
+      "trials": 300,
+      "seeds": 10,
+      "cv": "purged expanding-window, 5 folds, 1-month embargo",
+      "device": "cuda",
+      "tree_method": "hist"
+    }
+  }
+}
