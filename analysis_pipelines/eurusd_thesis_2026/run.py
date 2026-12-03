@@ -220,10 +220,10 @@ def build_panel() -> Build:
         ea_epu = None
         dropped.append("EPU_DIFF (no euro-area columns in the EPU workbook)")
 
-    # Balance-of-payments leg: goods and services balance, euro area minus the
-    # United States, in trillions. The OECD series are in US dollars and the US
-    # BOPGSTB is in millions, so both legs are converted to dollars before the
-    # difference. Coverage stops in 2023-04; the extension therefore omits it.
+    # Balance-of-payments leg: euro-area goods trade balance minus the US
+    # goods-and-services balance, in trillions. The OECD series are in US dollars
+    # and the US BOPGSTB is in millions, so both legs are converted to dollars
+    # before the difference. Coverage stops in 2023-04; the extension omits it.
     us_tb = monthly(fred("BOPGSTB"))
     ea_exports = monthly(fred("XTEXVA01EZM667S"))
     ea_imports = monthly(fred("XTIMVA01EZM667S"))
@@ -515,7 +515,7 @@ def thesis_direction(actual_change: np.ndarray, forecast_change: np.ndarray) -> 
 
 
 def _replication_row(name: str, actual: np.ndarray, pred: np.ndarray,
-                     previous: np.ndarray, outlier: str = "") -> dict:
+                     previous: np.ndarray) -> dict:
     actual = np.asarray(actual, dtype=float)
     pred = np.asarray(pred, dtype=float)
     previous = np.asarray(previous, dtype=float)
@@ -539,8 +539,6 @@ def _replication_row(name: str, actual: np.ndarray, pred: np.ndarray,
     else:
         pt_stat, pt_p = pesaran_timmermann(a_ch, p_ch)
         row["pt_direction"] = {"stat": pt_stat, "p": pt_p}
-    if outlier:
-        row["note"] = outlier
     return row
 
 

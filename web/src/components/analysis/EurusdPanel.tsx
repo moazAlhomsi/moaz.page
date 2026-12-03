@@ -104,7 +104,7 @@ export default function EurusdPanel() {
           <p className="mt-3 text-[13.5px] leading-relaxed text-muted">
             This is the thesis's procedure on public data: the same ARDL(4,4,0,2,2,2) on first
             differences, the same holdout it plots (2018-08 to 2020-07), the same 0/1 direction
-            rule, and XGBoost at eta 0.05 with 19 depth-1 trees. The two data substitutions are
+            rule, and XGBoost at eta 0.05 with 19 depth-1 trees. The data substitutions are
             listed in the method notes. ARDL calls{" "}
             {repArdl ? fmt.pct(repArdl.direction_thesis, 1) : "—"} of months against the walk's{" "}
             {repWalk ? fmt.pct(repWalk.direction_thesis, 1) : "—"} (thesis: 81% vs 45%). The
@@ -183,10 +183,11 @@ export default function EurusdPanel() {
           </table>
         </div>
         <DataNote>
-          {rep.direction_rule}. The re-estimated ARDL fits R² {fmt.num(rep.ardl_fit.r2, 3)} on{" "}
-          {rep.ardl_fit.n} months. {rep.caveats[0]} Contemporaneous regressors, as in the thesis:
-          lagging them one month drops ARDL direction to {fmt.pct(rep.lagged.ardl_direction, 1)} and
-          XGBoost to {fmt.pct(rep.lagged.xgboost_direction, 1)}.
+          {rep.direction_rule}. {rep.caveats[0]} The fundamental rows miss further because their
+          level fit depends on the BOP and EUROFX proxies, not the thesis's exact series.
+          Contemporaneous regressors, as in the thesis: lagging them one month drops ARDL direction
+          to {fmt.pct(rep.lagged.ardl_direction, 1)} and XGBoost to{" "}
+          {fmt.pct(rep.lagged.xgboost_direction, 1)}.
         </DataNote>
       </ChartFrame>
 
