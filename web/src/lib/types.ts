@@ -23,10 +23,48 @@ export type FanRow = {
   p95: number;
 };
 
+export type ThesisReplicationRow = {
+  model: string;
+  rmse: number;
+  mae: number;
+  direction_thesis: number;
+  direction_sign: number;
+  n: number;
+  published: { rmse: number; direction: number } | null;
+  delta_rmse?: number;
+  delta_direction?: number;
+  note?: string;
+};
+
+export type ThesisReplication = {
+  source: string;
+  train: [string, string];
+  test: [string, string];
+  n_train: number;
+  n_test: number;
+  ardl_spec: string;
+  xgboost_spec: string;
+  direction_rule: string;
+  table: ThesisReplicationRow[];
+  forecasts: {
+    period: string;
+    actual: number;
+    ardl: number;
+    random_walk: number;
+    xgboost: number;
+    fundamental: number;
+  }[];
+  ardl_fit: { n: number; r2: number; aic: number };
+  fundamental_fit: { n: number; r2: number };
+  headline: string;
+  caveats: string[];
+};
+
 export type EurusdArtifact = {
   generated_at: string;
   methodology: {
     split: { train: [string, string]; test: [string, string]; test_months: number };
+    thesis_split?: { train: [string, string]; test: [string, string]; test_months: number };
     features: Record<string, string>;
     dropped_features: string[];
     ardl_spec: string;
@@ -69,6 +107,7 @@ export type EurusdArtifact = {
       [k: string]: unknown;
     };
   };
+  thesis_replication: ThesisReplication;
 };
 
 export type BtcMetrics = {

@@ -108,6 +108,26 @@ def ecb_m3() -> pd.Series:
     return s[~s.index.duplicated(keep="last")]
 
 
+def ecb_stoxx50() -> pd.Series:
+    """Euro Stoxx 50 monthly average, ECB Data Portal (DataStream DJES50I).
+
+    Yahoo's ^STOXX50E only goes back to 2007-03, which silently truncated the
+    thesis's 2000-2020 panel. The ECB series starts in 1999-01 and is the same
+    index the thesis cites.
+    """
+    path = DATA / "ecb_stoxx50.csv"
+    if not path.exists():
+        url = ("https://data-api.ecb.europa.eu/service/data/"
+               "FM/M.U2.EUR.DS.EI.DJES50I.HSTA?format=csvdata&startPeriod=1990-01")
+        r = requests.get(url, timeout=90)
+        r.raise_for_status()
+        path.write_bytes(r.content)
+    df = pd.read_csv(path)
+    df["TIME_PERIOD"] = pd.PeriodIndex(df["TIME_PERIOD"], freq="M")
+    s = df.set_index("TIME_PERIOD")["OBS_VALUE"].astype(float).sort_index()
+    return s[~s.index.duplicated(keep="last")]
+
+
 def cftc_eurofx() -> pd.Series:
     """Non-commercial net position as a share of open interest, weekly -> monthly."""
     path = DATA / "cftc_eurofx.csv"
@@ -164,7 +184,8 @@ def monthly(series: pd.Series, how: str = "mean") -> pd.Series:
 
 @dataclass
 class Build:
-    frame: pd.DataFrame
+    frame: pd.DataFrame            # publication-lagged, used by the 2022-2026 extension
+    raw: pd.DataFrame              # contemporaneous, used by the literal 2020 replication
     sources: dict[str, str] = field(default_factory=dict)
     dropped: list[str] = field(default_factory=list)
 
@@ -181,8 +202,8 @@ def build_panel() -> Build:
     src["M2_DIFF"] = "US M2 (FRED M2SL) vs euro-area M3 (ECB BSI M30), YoY %"
 
     spx = monthly(yahoo("^GSPC"), "last")
-    stoxx = monthly(yahoo("^STOXX50E"), "last")
-    src["IND_DIFF"] = "S&P 500 vs EURO STOXX 50, monthly log return"
+    stoxx = monthly(ecb_stoxx50(), "last")
+    src["IND_DIFF"] = "S&P 500 vs EURO STOXX 50 (ECB DJES50I), monthly log return"
 
     eurofx = monthly(cftc_eurofx(), "last")
     src["EUROFX"] = "CFTC Commitments of Traders, Euro FX non-commercial net / open interest"
@@ -199,16 +220,16 @@ def build_panel() -> Build:
         ea_epu = None
         dropped.append("EPU_DIFF (no euro-area columns in the EPU workbook)")
 
+    # Balance-of-payments leg: goods and services balance, euro area minus the
+    # United States, in trillions. FRED's euro-area export/import series are in
+    # thousands of euro (the title says million), so divide by 1,000 first; the
+    # US BOPGSTB is already millions. The thesis used the same EA-minus-US sign.
     us_tb = monthly(fred("BOPGSTB"))
-    ea_tb_path = DATA / "ecb_trade_balance.csv"
-    ea_tb = None
-    if ea_tb_path.exists():
-        df = pd.read_csv(ea_tb_path)
-        df["TIME_PERIOD"] = pd.PeriodIndex(df["TIME_PERIOD"], freq="M")
-        ea_tb = df.set_index("TIME_PERIOD")["OBS_VALUE"].astype(float)
-    if ea_tb is None:
-        dropped.append("BOP_DIFF (euro-area monthly trade balance unavailable from "
-                       "the public endpoints at run time)")
+    ea_exports = monthly(fred("XTEXVA01EEM667S"))
+    ea_imports = monthly(fred("XTIMVA01EEM667S"))
+    ea_net = (ea_exports - ea_imports) / 1000.0
+    src["BOP_DIFF"] = ("Euro-area minus US goods and services balance "
+                       "(FRED BOPGSTB, XTEXVA01EEM667S, XTIMVA01EEM667S), trillions")
 
     idx = pd.period_range("1999-01", "2026-11", freq="M")
     f = pd.DataFrame(index=idx)
@@ -224,20 +245,20 @@ def build_panel() -> Build:
         f["epu_us"] = us_epu.reindex(idx)
         f["epu_ea"] = ea_epu.reindex(idx)
         f["epu_diff"] = f["epu_us"] - f["epu_ea"]
-    if ea_tb is not None:
-        f["bop_diff"] = (us_tb.reindex(idx) / 1000.0) - (ea_tb.reindex(idx) / 1000.0)
+    f["bop_diff"] = (ea_net.reindex(idx) - us_tb.reindex(idx)) / 1e6
 
     # Publication lag: a month's macro value is not known at that month's end
     # for every series. Shift each explanatory block by one month so the
     # forecast for t uses information published by the end of t-1.
     explanatory = [c for c in ["m2_diff", "ind_diff", "eurofx", "epu_diff", "bop_diff"]
                    if c in f.columns]
+    raw = f.loc[max(f["eurusd"].first_valid_index(),
+                    f[explanatory].first_valid_index()):].copy()
+    raw = raw.dropna(subset=["eurusd"])
     f[explanatory] = f[explanatory].shift(1)
-
-    start = max(f["eurusd"].first_valid_index(), f[explanatory[0]].first_valid_index())
-    f = f.loc[start:].copy()
+    f = f.loc[raw.index.min():].copy()
     f = f.dropna(subset=["eurusd"])
-    return Build(frame=f, sources=src, dropped=dropped)
+    return Build(frame=f, raw=raw, sources=src, dropped=dropped)
 
 
 # --------------------------------------------------------------------------
@@ -465,6 +486,161 @@ def run_xgb(f: pd.DataFrame, train_end: pd.Period) -> dict:
                      for i in range(min(40, len(sv)))],
         device=str(getattr(models[0], "device", "cuda")),
     )
+
+
+# --------------------------------------------------------------------------
+# 2020 thesis replication (literal)
+# --------------------------------------------------------------------------
+THESIS_TRAIN_END = pd.Period("2018-07", "M")
+THESIS_TEST = pd.period_range("2018-08", "2020-07", freq="M")
+THESIS_PUBLISHED = {
+    "ARDL": {"rmse": 0.010, "direction": 81},
+    "Fundamental": {"rmse": 0.089, "direction": 43},
+    "Random walk": {"rmse": 0.013, "direction": 45},
+    "XGBoost ARDL": {"rmse": 0.016, "direction": 65},
+    "XGBoost Fundamental": {"rmse": 0.035, "direction": 61},
+}
+
+
+def thesis_direction(actual_change: np.ndarray, forecast_change: np.ndarray) -> float:
+    """The thesis rule: 1 when the change is positive, 0 otherwise; count matches.
+
+    This is deliberately not np.sign: the thesis codes a fall as 0, so a random
+    walk (zero forecast change) scores the share of down months rather than 0%.
+    """
+    a = (np.asarray(actual_change, dtype=float) > 0).astype(int)
+    p = (np.asarray(forecast_change, dtype=float) > 0).astype(int)
+    return float(np.mean(a == p) * 100.0)
+
+
+def _replication_row(name: str, actual: np.ndarray, pred: np.ndarray,
+                     previous: np.ndarray, outlier: str = "") -> dict:
+    actual = np.asarray(actual, dtype=float)
+    pred = np.asarray(pred, dtype=float)
+    previous = np.asarray(previous, dtype=float)
+    a_ch = actual - previous
+    p_ch = pred - previous
+    pub = THESIS_PUBLISHED.get(name)
+    row = {
+        "model": name,
+        "rmse": rmse(actual, pred),
+        "mae": mae(actual, pred),
+        "direction_thesis": thesis_direction(a_ch, p_ch),
+        "direction_sign": direction(a_ch, p_ch),
+        "n": int(len(actual)),
+        "published": pub,
+    }
+    if pub:
+        row["delta_rmse"] = row["rmse"] - pub["rmse"]
+        row["delta_direction"] = row["direction_thesis"] - pub["direction"]
+    if outlier:
+        row["note"] = outlier
+    return row
+
+
+def run_thesis_replication(raw: pd.DataFrame) -> dict:
+    """Re-run the 2020 thesis on its own holdout with its stated procedure.
+
+    Sample 2000-05..2018-07 train, 2018-08..2020-07 test (24 months), the
+    ARDL(4,4,0,2,2,2) on first differences, no publication-lag shift, and the
+    thesis's XGBoost (eta 0.05, 19 trees, max depth 1). Metrics are on levels;
+    direction uses the thesis rule above.
+    """
+    feats = [c for c in ["m2_diff", "ind_diff", "eurofx", "epu_diff", "bop_diff"]
+             if c in raw.columns]
+    X_ardl, y_ardl, _ = design_ardl(raw, feats)
+    frame = pd.concat([y_ardl.rename("y"), X_ardl], axis=1).dropna()
+    train = frame.loc[:THESIS_TRAIN_END]
+    test = frame.loc[THESIS_TEST[0]:THESIS_TEST[-1]]
+    if len(test) != 24:
+        raise RuntimeError(f"thesis replication test window has {len(test)} rows, expected 24")
+    periods = test.index
+    previous = raw["eurusd"].shift(1).reindex(periods)
+    actual = raw["eurusd"].reindex(periods)
+
+    ardl = ols_fit(train.drop(columns="y"), train["y"])
+    ardl_change = ardl.predict(sm.add_constant(test.drop(columns="y"), has_constant="add"))
+    ardl_level = previous + ardl_change
+
+    # Fundamental model: levels, no lags (thesis Table 6.1).
+    levels = raw[["eurusd"] + feats].dropna()
+    fund = ols_fit(levels.loc[:THESIS_TRAIN_END, feats],
+                   levels.loc[:THESIS_TRAIN_END, "eurusd"])
+    fund_level = fund.predict(sm.add_constant(levels.loc[periods, feats], has_constant="add"))
+
+    # XGBoost, exactly the thesis hyperparameters.
+    import xgboost as xgb
+
+    params = dict(n_estimators=19, max_depth=1, learning_rate=0.05,
+                  booster="gbtree", random_state=0)
+    def _fit_predict(Xtr, ytr, Xte):
+        for device in ("cuda", "cpu"):
+            try:
+                m = xgb.XGBRegressor(**params, tree_method="hist", device=device)
+                m.fit(Xtr, ytr, verbose=False)
+                return m.predict(Xte), device
+            except Exception:  # noqa: BLE001 - GPU is an optimisation, not a requirement
+                continue
+        raise RuntimeError("xgboost failed on cuda and cpu")
+
+    xgb_change, xgb_device = _fit_predict(train.drop(columns="y"), train["y"],
+                                         test.drop(columns="y"))
+    xgb_level = previous + xgb_change
+    xgb_fund_level, _ = _fit_predict(levels.loc[:THESIS_TRAIN_END, feats],
+                                     levels.loc[:THESIS_TRAIN_END, "eurusd"],
+                                     levels.loc[periods, feats])
+
+    rows = [
+        _replication_row("ARDL", actual, ardl_level, previous),
+        _replication_row("Fundamental", actual, fund_level, previous),
+        _replication_row("Random walk", actual, previous, previous),
+        _replication_row("XGBoost ARDL", actual, xgb_level, previous),
+        _replication_row("XGBoost Fundamental", actual, xgb_fund_level, previous),
+    ]
+    by_name = {r["model"]: r for r in rows}
+
+    return {
+        "source": "Ahmed & Alhomsi (2020), JIBS, DiVA 1514757, Tables 6.1-6.7",
+        "train": [str(train.index.min()), str(train.index.max())],
+        "test": [str(periods.min()), str(periods.max())],
+        "n_train": int(len(train)),
+        "n_test": int(len(periods)),
+        "ardl_spec": "ARDL(4,4,0,2,2,2) on first differences, the thesis order",
+        "xgboost_spec": f"eta 0.05, 19 trees, max depth 1 ({xgb_device})",
+        "direction_rule": ("1 when the change is positive and 0 otherwise; a random walk's "
+                           "zero change scores the share of down months"),
+        "table": rows,
+        "forecasts": [
+            {"period": str(p), "actual": float(actual.loc[p]),
+             "ardl": float(ardl_level.loc[p]),
+             "random_walk": float(previous.loc[p]),
+             "xgboost": float(xgb_level.loc[p]),
+             "fundamental": float(fund_level.loc[p])}
+            for p in periods
+        ],
+        "ardl_fit": {"n": int(ardl.nobs), "r2": float(ardl.rsquared),
+                     "aic": float(ardl.aic)},
+        "fundamental_fit": {"n": int(fund.nobs), "r2": float(fund.rsquared)},
+        "headline": (f"ARDL direction {by_name['ARDL']['direction_thesis']:.1f}% "
+                     f"vs walk {by_name['Random walk']['direction_thesis']:.1f}% "
+                     f"(published 81% vs 45%); ARDL-XGBoost RMSE "
+                     f"{by_name['XGBoost ARDL']['rmse']:.4f} and direction "
+                     f"{by_name['XGBoost ARDL']['direction_thesis']:.1f}% "
+                     f"(published 0.016 and 65%)."),
+        "caveats": [
+            ("The published ARDL RMSE of 0.010 is not reproduced: the re-estimated model "
+             f"fits R2 {ardl.rsquared:.3f} on {int(ardl.nobs)} months and its holdout RMSE is "
+             f"{by_name['ARDL']['rmse']:.4f}. The published series is smoother than FRED "
+             f"monthly EURUSD: its random-walk RMSE is 0.013 against "
+             f"{by_name['Random walk']['rmse']:.4f} here, so the magnitude comparison does not "
+             "carry over. The directional result does."),
+            ("The thesis reports 215 training observations; the public series used here give "
+             f"{int(len(train))} months after the lags. The window is the one plotted in Figures "
+             "6.1-6.7 (2018-08 to 2020-07)."),
+            ("XGBoost uses the thesis's stated eta 0.05, 19 trees and max depth 1, not the "
+             "300-trial tuned model used for the 2022-2026 extension."),
+        ],
+    }
 
 
 # --------------------------------------------------------------------------
@@ -702,13 +878,15 @@ def main() -> int:
         },
     }
 
+    replication = run_thesis_replication(build.raw)
+
     ardl_table = []
     for name in ardl.params.index:
         ardl_table.append({"term": name, "coef": float(ardl.params[name]),
                            "se": float(ardl.bse[name]), "p": float(ardl.pvalues[name])})
 
     payload = {
-        "schema_version": "1.0.0",
+        "schema_version": "1.1.0",
         "generated_at": pd.Timestamp.utcnow().isoformat(),
         "environment": {
             "python": platform.python_version(),
@@ -719,6 +897,8 @@ def main() -> int:
             "split": {"train": [str(f.index.min()), str(TRAIN_END)],
                       "test": [str(TEST_START), str(TEST_END)],
                       "test_months": int(len(test))},
+            "thesis_split": {"train": replication["train"], "test": replication["test"],
+                             "test_months": replication["n_test"]},
             "features": build.sources,
             "dropped_features": build.dropped,
             "publication_lag": "explanatory block shifted one month (t-1 information for a t+1 forecast)",
@@ -754,9 +934,14 @@ def main() -> int:
         "regimes": regime_rows,
         "granger": granger_out,
         "thesis_baseline": thesis_baseline,
+        "thesis_replication": replication,
         "notes": [
-            "Test window runs 2022-11 through 2026-11: 49 monthly observations, the inclusive count of that four-year span.",
-            "On this extended sample neither ARDL nor XGBoost beats the random walk on squared error or direction; the 2020 in-sample directional edge did not survive out of sample.",
+            ("The primary block is thesis_replication: the 2020 thesis re-run on its own "
+             "24-month holdout (2018-08 to 2020-07), with the thesis ARDL order, the thesis "
+             "0/1 direction rule and the thesis XGBoost (eta 0.05, 19 depth-1 trees)."),
+            ("The secondary window runs 2022-11 through 2026-11: 49 monthly observations. "
+             "It asks a different question (does the edge survive six years later), not a "
+             "replication of the thesis."),
             "DM uses squared-error loss with the Harvey-Leybourne-Newbold correction.",
             "PT is Pesaran-Timmermann (1992); a positive statistic means the model beats a coin flip.",
         ],

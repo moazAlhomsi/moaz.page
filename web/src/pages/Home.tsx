@@ -34,8 +34,11 @@ export default function Home() {
   const surv = useApi<SurvivalArtifact>("/analysis/studies/survival/");
 
   const ardl = eur.status === "ready" ? eur.data.fixed_split.table.find((r) => r.model.startsWith("ARDL")) : undefined;
+  const rep = eur.status === "ready" ? eur.data.thesis_replication : undefined;
+  const repArdl = rep?.table.find((r) => r.model === "ARDL");
+  const repWalk = rep?.table.find((r) => r.model === "Random walk");
   const btcFt = btc.status === "ready" ? btc.data.metrics.ttm_finetuned : undefined;
-  const months = eur.status === "ready" ? eur.data.methodology.split.test_months : null;
+  const months = rep?.n_test ?? (eur.status === "ready" ? eur.data.methodology.split.test_months : null);
   const survP = surv.status === "ready" ? surv.data.logrank.p : null;
   const survMedian = surv.status === "ready" ? surv.data.median_survival : null;
 
@@ -151,8 +154,8 @@ export default function Home() {
         <div className="shell py-16 md:py-20">
           <SectionHead
             eyebrow="Research, live from the JSON"
-            title="The test window starts where the thesis ended. The numbers update when I rerun the pipeline."
-            lead="Nothing here is typed by hand. Django serves the artifact the Python scripts wrote."
+            title="The 2020 thesis, re-run on its own holdout. Then extended six years."
+            lead="Nothing here is typed by hand. Django serves the artifact the Python scripts wrote, including the 24-month replication."
             aside={
               <Link to="/analysis" className="btn btn-ghost">
                 Open the dashboards
@@ -161,13 +164,14 @@ export default function Home() {
           />
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             <div className="panel p-5">
-              <p className="mono-label">EUR/USD · ARDL vs random walk</p>
+              <p className="mono-label">EUR/USD · 2020 thesis, re-run</p>
               <p className="mt-4 font-display text-3xl font-semibold num">
-                {ardl ? `${fmt.pct(ardl.direction_accuracy, 0)} vs n/a` : "—"}
+                {repArdl && repWalk ? `${fmt.pct(repArdl.direction_thesis, 0)} vs ${fmt.pct(repWalk.direction_thesis, 0)}` : "—"}
               </p>
               <p className="mt-2 text-[12px] leading-relaxed text-muted">
-                Directional accuracy over 2022-11 to 2026-11. DM p-value against the walk:{" "}
-                <span className="font-mono text-ink">{ardl ? fmt.p(ardl.dm_vs_rw.p) : "—"}</span>
+                Directional accuracy on the thesis's 24-month holdout, published: 81% vs 45%.
+                The 2022-2026 extension gives DM p ={" "}
+                <span className="font-mono text-ink">{ardl ? fmt.p(ardl.dm_vs_rw.p) : "—"}</span>.
               </p>
             </div>
             <div className="panel p-5">

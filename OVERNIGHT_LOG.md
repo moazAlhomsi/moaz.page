@@ -561,3 +561,54 @@ the pipeline code. The following were fixed and the affected pipelines rerun:
   and www, use the returned `*.herokudns.com` targets (not `herokuapp.com`), and
   wait for the Heroku certificate before Full (Strict).
 - Stale log figures fixed: CV MAE 0.0188, head commit noted by `git log`.
+
+---
+
+## 11. Thesis replication — the 2020 holdout, re-run (2026-12-03)
+
+The EUR/USD page jumped from the transcribed 2020 table straight to a 2022-2026
+extension; it never ran the thesis's own 24-month holdout. Re-reading
+`analysis_pipelines/data/thesis.pdf` (DiVA 1514757) exposed two data defects that
+had also weakened the extension:
+
+- `^STOXX50E` on Yahoo starts 2007-03-30, so the "2000-2020" panel silently began
+  in 2007-04. The extension's ARDL trained on 185 months, not the thesis's 212.
+  The European leg now comes from the ECB Data Portal
+  (`FM.M.U2.EUR.DS.EI.DJES50I.HSTA`), monthly from 1999-01.
+- `BOP_DIFF` had been dropped. It is back: euro-area goods and services balance
+  minus the US balance (FRED `XTEXVA01EEM667S`, `XTIMVA01EEM667S`, `BOPGSTB`), in
+  trillions. The euro-area series are in thousands, not millions as their titles
+  say; dividing by 1,000 before differencing fixes the scale.
+
+The replication runs the thesis procedure, not a tuned variant: ARDL(4,4,0,2,2,2)
+on first differences, train 2000-05..2018-07 (219 months), holdout 2018-08..2020-07
+(24 months), the thesis 0/1 direction rule, and XGBoost at eta 0.05, 19 trees, depth 1.
+
+| Model | Re-run RMSE | Thesis RMSE | Re-run dir. | Thesis dir. |
+|---|---:|---:|---:|---:|
+| ARDL | 0.0238 | 0.010 | 79.2% | 81% |
+| Fundamental | 0.0998 | 0.089 | 50.0% | 43% |
+| Random walk | 0.0186 | 0.013 | 62.5% | 45% |
+| XGBoost ARDL | 0.0163 | 0.016 | 66.7% | 65% |
+| XGBoost Fundamental | 0.0828 | 0.035 | 37.5% | 61% |
+
+What carries over: the directional edge (79.2% against 81%) and the XGBoost row
+(0.0163/66.7 against 0.016/65). What does not: the ARDL RMSE of 0.010. The
+re-estimated ARDL has R² 0.357 on 219 months; the published random-walk RMSE of
+0.013 is lower than FRED monthly EURUSD allows (0.0186 here), so the published
+series is smoother than the public one and its magnitude comparison cannot be
+reproduced. The page states this next to the table.
+
+The 2022-2026 extension was re-estimated on the full panel (286 training months):
+ARDL 0.0229 / 43.2%, random walk 0.0223, XGBoost 0.0229 / 45.5%; DM p = 0.6481 for
+ARDL. It still does not beat the walk on squared error. It is now the secondary
+block, because it answers a different question.
+
+Site changes: `/analysis` leads with the replication (hero stats, 24-month chart,
+published-vs-re-run table), then the extension. `/` shows "79% vs 63%" with the
+published 81/45. The stale "near-constant XGBoost offset / every other feature is
+zero" notes were removed; the tuned model now splits on 14 features.
+
+Checks: pipeline exit 0 (426 s); `tsc -b --noEmit` exit 0; `npm run build` exit 0;
+`DJANGO_DEBUG=1 python server/manage.py test portfolio` 9 tests OK; `/analysis`
+loads with no console errors; `/` renders the new card.

@@ -61,8 +61,6 @@ export default function EurusdPanel() {
   if (state.status === "error") return <ErrorBox message={state.error} />;
   const data = state.data;
 
-  const best = [...data.fixed_split.table].sort((a, b) => a.rmse - b.rmse)[0];
-  const ardlRow = data.fixed_split.table.find((r) => r.model.startsWith("ARDL"));
   const fanRows = data.recursive.fan[horizon] ?? [];
   const fanData = fanRows.map((r) => ({
     ...r,
@@ -90,44 +88,118 @@ export default function EurusdPanel() {
     ? conformalPairs.filter((d) => d <= conformalQ).length / conformalPairs.length
     : 0;
 
+  const rep = data.thesis_replication;
+  const repArdl = rep.table.find((r) => r.model === "ARDL");
+  const repWalk = rep.table.find((r) => r.model === "Random walk");
+  const repXgb = rep.table.find((r) => r.model === "XGBoost ARDL");
+
   return (
     <div className="space-y-4">
       <div className="panel p-5 md:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-2xl">
-            <p className="mono-label">Thesis · DiVA 1514757 · extended</p>
-            <h2 className="mt-3 text-[clamp(1.5rem,3vw,2.2rem)]">
-              Can a model beat the random walk on EUR/USD?
-            </h2>
-            <p className="mt-3 text-[13.5px] leading-relaxed text-muted">
-              The 2020 thesis said ARDL could beat the walk on direction. This run refits the same
-              specification through November 2026 and tests it on the months after October 2022.
-              The edge does not survive: on this window the random walk has the lower RMSE, and the
-              Diebold-Mariano test cannot separate them.
-            </p>
-          </div>
-          <Toggle<Mode>
-            value={mode}
-            onChange={setMode}
-            options={[
-              { value: "fixed", label: "Fixed split" },
-              { value: "recursive", label: "Recursive" },
-            ]}
-          />
+        <div className="max-w-3xl">
+          <p className="mono-label">EUR/USD · thesis replication · DiVA 1514757</p>
+          <h2 className="mt-3 text-[clamp(1.5rem,3vw,2.2rem)]">
+            The thesis, re-run on its own 24 months.
+          </h2>
+          <p className="mt-3 text-[13.5px] leading-relaxed text-muted">
+            This is the literal replication: the same ARDL(4,4,0,2,2,2) on first differences, the
+            same holdout the thesis plots (2018-08 to 2020-07), the same 0/1 direction rule, and
+            XGBoost at eta 0.05 with 19 depth-1 trees. ARDL calls{" "}
+            {repArdl ? fmt.pct(repArdl.direction_thesis, 1) : "—"} of months against the walk's{" "}
+            {repWalk ? fmt.pct(repWalk.direction_thesis, 1) : "—"} (thesis: 81% vs 45%). The
+            table keeps the published RMSE next to the re-run; the note under it states the gap.
+          </p>
         </div>
 
         <div className="mt-6 grid grid-cols-2 gap-5 border-t border-hairline pt-5 md:grid-cols-4">
-          <Stat label="Test window" value={`${data.methodology.split.test_months} mo`} note={`${data.methodology.split.test[0]} to ${data.methodology.split.test[1]}`} />
-          <Stat label="Best RMSE" value={fmt.num(best.rmse, 4)} note={best.model} />
-          <Stat label="ARDL direction" value={ardlRow ? fmt.pct(ardlRow.direction_accuracy, 0) : "n/a"} note="sign of the monthly change" />
-          <Stat label="DM p vs walk" value={ardlRow ? fmt.p(ardlRow.dm_vs_rw.p) : "n/a"} note="HLN-adjusted, squared error" />
+          <Stat label="Thesis holdout" value={`${rep.n_test} mo`} note={`${rep.test[0]} to ${rep.test[1]}`} />
+          <Stat label="ARDL direction" value={repArdl ? fmt.pct(repArdl.direction_thesis, 1) : "n/a"} note="thesis 81%" />
+          <Stat label="Walk direction" value={repWalk ? fmt.pct(repWalk.direction_thesis, 1) : "n/a"} note="same rule, thesis 45%" />
+          <Stat label="ARDL-XGB RMSE" value={repXgb ? fmt.num(repXgb.rmse, 4) : "n/a"} note={repXgb ? `thesis 0.016 · ${fmt.pct(repXgb.direction_thesis, 0)} direction` : "thesis 0.016"} />
         </div>
+      </div>
+
+      <ChartFrame
+        title="The thesis holdout, 2018-08 to 2020-07"
+        caption="Actual EUR/USD against the three forecasts the thesis plots. The walk repeats last month's level; ARDL and XGBoost add a modelled change."
+        actions={<span className="font-mono text-[10px] text-dim">levels, monthly</span>}
+      >
+        <div className="h-[320px] w-full">
+          <ResponsiveContainer>
+            <LineChart data={rep.forecasts} margin={{ top: 6, right: 8, left: -12, bottom: 0 }}>
+              <CartesianGrid stroke={chartColors.line} strokeDasharray="2 4" vertical={false} />
+              <XAxis dataKey="period" {...axisProps} minTickGap={40} tickLine={false} />
+              <YAxis domain={["auto", "auto"]} {...axisProps} tickLine={false} width={54} />
+              <Tooltip contentStyle={tooltipStyle} formatter={(v) => (typeof v === "number" ? v.toFixed(4) : v)} />
+              <Legend wrapperStyle={{ fontSize: 10, fontFamily: "JetBrains Mono" }} />
+              <Line type="monotone" dataKey="actual" name="Actual" stroke={chartColors.ink} strokeWidth={2} dot={false} />
+              <Line type="monotone" dataKey="ardl" name="ARDL" stroke={MODEL_COLORS.ardl} strokeWidth={1.6} dot={false} />
+              <Line type="monotone" dataKey="xgboost" name="XGBoost" stroke={MODEL_COLORS.xgboost} strokeWidth={1.4} dot={false} />
+              <Line type="monotone" dataKey="random_walk" name="Random walk" stroke={MODEL_COLORS.random_walk} strokeWidth={1.2} strokeDasharray="4 3" dot={false} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+        <DataNote>
+          {rep.n_train} training months ({rep.train[0]} to {rep.train[1]}), {rep.n_test} holdout
+          months. {rep.xgboost_spec}. Fundamental forecasts are in the table but left out of the
+          chart so their level error does not flatten the scale.
+        </DataNote>
+      </ChartFrame>
+
+      <ChartFrame
+        title="Thesis Table 6.4, re-run"
+        caption="The published values sit next to the re-run so a reader can see exactly what carried over and what did not."
+        actions={<span className="font-mono text-[10px] text-dim">levels, 24-month holdout</span>}
+      >
+        <div className="table-wrap">
+          <table className="data">
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>RMSE</th>
+                <th>Thesis RMSE</th>
+                <th>Direction</th>
+                <th>Thesis dir.</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rep.table.map((r) => (
+                <tr key={r.model}>
+                  <td className={r.model === "ARDL" ? "text-cyan" : undefined}>{r.model}</td>
+                  <td>{fmt.num(r.rmse, 4)}</td>
+                  <td className="dim">{r.published ? fmt.num(r.published.rmse, 3) : "—"}</td>
+                  <td>{fmt.pct(r.direction_thesis, 1)}</td>
+                  <td className="dim">{r.published ? `${r.published.direction}%` : "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <DataNote>
+          {rep.direction_rule}. The re-estimated ARDL fits R² {fmt.num(rep.ardl_fit.r2, 3)} on{" "}
+          {rep.ardl_fit.n} months. {rep.caveats[0]}
+        </DataNote>
+      </ChartFrame>
+
+      <div className="flex flex-wrap items-end justify-between gap-3 pt-6">
+        <div>
+          <p className="mono-label">Extension · 2022-11 to 2026-11</p>
+          <h3 className="mt-2 text-[1.35rem]">Six years later, does it still hold?</h3>
+        </div>
+        <Toggle<Mode>
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: "fixed", label: "Fixed split" },
+            { value: "recursive", label: "Recursive" },
+          ]}
+        />
       </div>
 
       {mode === "fixed" ? (
         <ChartFrame
-          title="Out-of-sample path, 2022-11 to 2026-11"
-          caption="Four forecasts on the same test window. The random walk is the flat grey line, and on this sample it wins on squared error."
+          title="Extension path, 2022-11 to 2026-11"
+          caption="Three forecasts on the same extension window. The random walk is the flat grey line, and on this sample it wins on squared error."
           actions={
             <span className="font-mono text-[10px] text-dim">levels, monthly</span>
           }
@@ -143,14 +215,14 @@ export default function EurusdPanel() {
                 <Line type="monotone" dataKey="actual" name="Actual" stroke={chartColors.ink} strokeWidth={2} dot={false} />
                 <Line type="monotone" dataKey="ardl" name="ARDL" stroke={MODEL_COLORS.ardl} strokeWidth={1.6} dot={false} />
                 <Line type="monotone" dataKey="xgboost" name="XGBoost" stroke={MODEL_COLORS.xgboost} strokeWidth={1.4} dot={false} />
-                <Line type="monotone" dataKey="fundamental" name="Fundamental" stroke={MODEL_COLORS.fundamental} strokeWidth={1.2} dot={false} />
                 <Line type="monotone" dataKey="random_walk" name="Random walk" stroke={MODEL_COLORS.random_walk} strokeWidth={1.2} strokeDasharray="4 3" dot={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>
           <DataNote>
             Source: FRED DEXUSEU monthly mean. Test months: {data.methodology.split.test_months}.
-            Explanatory series are lagged one month for publication delay.
+            Explanatory series are lagged one month for publication delay. The fundamental
+            benchmark is in the table only; its level error would flatten the axis.
           </DataNote>
         </ChartFrame>
       ) : (
@@ -260,10 +332,9 @@ export default function EurusdPanel() {
             </table>
           </div>
           <DataNote>
-            The tuned XGBoost model's forecasts differ from the random walk by a near-constant
-            offset, so its differenced forecasts match and the two rows carry identical p-values.
             The random-walk row is omitted: its differenced forecast is the actual's lagged change,
-            which makes the test collinear.
+            which makes the test collinear. A low p-value means the forecast's change carries
+            information about the actual's change beyond the actual's own lags.
           </DataNote>
         </ChartFrame>
 
@@ -305,10 +376,11 @@ export default function EurusdPanel() {
             <p className="py-10 text-[13px] text-muted">No per-sample contributions were exported.</p>
           )}
           <DataNote>
-            Mean |SHAP|: {topShap ? `${topShap.feature.replace(/_/g, " ")} ${fmt.num(topShap.mean_abs_shap, 5)}` : "all zero"}
-            {shapTotal > 0 && ", every other feature 0.00000"}. The model's forecasts are a
-            near-constant offset from the random walk, so its Granger row matches the walk.
-            {" "}{data.methodology.xgboost.trials} Optuna trials, {data.methodology.xgboost.seeds} seeds,
+            Mean |SHAP|: {topShap ? `${topShap.feature.replace(/_/g, " ")} ${fmt.num(topShap.mean_abs_shap, 5)}` : "all zero"};
+            total across features {fmt.num(shapTotal, 5)}. The tuned model uses{" "}
+            {data.fixed_split.xgboost.shap.filter((s) => s.mean_abs_shap > 0).length} of{" "}
+            {shapFeatures.length} features; the rest are zero. {" "}
+            {data.methodology.xgboost.trials} Optuna trials, {data.methodology.xgboost.seeds} seeds,
             {" "}{data.methodology.xgboost.cv}. Best CV MAE {fmt.num(data.fixed_split.xgboost.cv_mae, 4)}.
           </DataNote>
         </ChartFrame>
@@ -346,31 +418,37 @@ export default function EurusdPanel() {
           </div>
         </ChartFrame>
 
-        <ChartFrame title="2020 original vs 2026 extension" caption="The thesis numbers are transcribed from Tables 6.4 and 6.7. The extension is recomputed.">
+        <ChartFrame title="Published, re-run, and six years later" caption="The 2020 columns are the thesis holdout; the 2026 columns are the extension. The walk has no directional forecast under the sign rule, so its 2026 cell is n/a.">
           <div className="table-wrap">
             <table className="data">
               <thead>
                 <tr>
                   <th>Model</th>
-                  <th>2020 RMSE</th>
+                  <th>Thesis RMSE</th>
+                  <th>Thesis dir.</th>
+                  <th>2020 re-run</th>
                   <th>2020 dir.</th>
                   <th>2026 RMSE</th>
                   <th>2026 dir.</th>
                 </tr>
               </thead>
               <tbody>
-                {(["ARDL", "Fundamental", "RandomWalk"] as const).map((key) => {
-                  const b = data.thesis_baseline.tables["6.4_measurements"].econometrics[key];
-                  const now = data.fixed_split.table.find((r) =>
-                    key === "RandomWalk" ? r.model.startsWith("Random") : r.model.startsWith(key === "ARDL" ? "ARDL" : "Fundamental"),
-                  );
+                {([
+                  { rep: "ARDL", ext: "ARDL" },
+                  { rep: "Fundamental", ext: "Fundamental" },
+                  { rep: "Random walk", ext: "Random" },
+                ]).map(({ rep: repKey, ext }) => {
+                  const r = rep.table.find((x) => x.model === repKey);
+                  const now = data.fixed_split.table.find((x) => x.model.startsWith(ext));
                   return (
-                    <tr key={key}>
-                      <td>{key === "RandomWalk" ? "Random walk" : key}</td>
-                      <td className="dim">{fmt.num(b.rmse, 4)}</td>
-                      <td className="dim">{b.direction}%</td>
+                    <tr key={repKey}>
+                      <td>{repKey}</td>
+                      <td className="dim">{r?.published ? fmt.num(r.published.rmse, 3) : "—"}</td>
+                      <td className="dim">{r?.published ? `${r.published.direction}%` : "—"}</td>
+                      <td>{r ? fmt.num(r.rmse, 4) : "n/a"}</td>
+                      <td>{r ? fmt.pct(r.direction_thesis, 1) : "n/a"}</td>
                       <td>{now ? fmt.num(now.rmse, 4) : "n/a"}</td>
-                      <td>{now ? (key === "RandomWalk" ? "n/a" : fmt.pct(now.direction_accuracy, 0)) : "n/a"}</td>
+                      <td>{now && repKey !== "Random walk" ? fmt.pct(now.direction_accuracy, 1) : "n/a"}</td>
                     </tr>
                   );
                 })}
@@ -378,8 +456,9 @@ export default function EurusdPanel() {
             </table>
           </div>
           <DataNote>
-            Original sample: 2018-08 to 2020-07, 215 monthly observations. Extension sample: 1999-01
-            to 2026-11 for training, 2022-11 to 2026-11 for test.
+            Thesis: 215 training months and a 24-month holdout. Re-run: {rep.n_train} training
+            months on the same holdout. Extension: {data.methodology.split.test[0]} to{" "}
+            {data.methodology.split.test[1]}, {data.methodology.split.test_months} months.
           </DataNote>
         </ChartFrame>
       </div>
@@ -408,8 +487,14 @@ export default function EurusdPanel() {
             <p className="mono-label">Method notes</p>
             <ul className="mt-4 space-y-3 text-[12.5px] leading-relaxed text-muted">
               <li>
-                <span className="text-ink">Split.</span> Train ends 2022-10. Test is 2022-11 to
-                2026-11, 49 monthly observations, fixed before estimation.
+                <span className="text-ink">Replication.</span> {rep.ardl_spec}; {rep.xgboost_spec}.
+                Train {rep.train[0]} to {rep.train[1]}, holdout {rep.test[0]} to {rep.test[1]}.
+                Direction uses the thesis 0/1 rule, so the walk's zero forecast scores the share of
+                down months.
+              </li>
+              <li>
+                <span className="text-ink">Extension split.</span> Train ends 2022-10. Test is 2022-11
+                to 2026-11, 49 monthly observations, fixed before estimation.
               </li>
               <li>
                 <span className="text-ink">Features.</span>{" "}

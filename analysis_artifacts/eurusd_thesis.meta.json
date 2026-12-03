@@ -1,6 +1,6 @@
 {
-  "schema_version": "1.0.0",
-  "generated_at": "2026-12-03T00:12:39.987544+00:00",
+  "schema_version": "1.1.0",
+  "generated_at": "2026-12-03T07:03:43.031542+00:00",
   "environment": {
     "python": "3.14.3",
     "platform": "Windows-11-10.0.26300-SP0",
@@ -9,7 +9,7 @@
   "methodology": {
     "split": {
       "train": [
-        "2000-01",
+        "1999-01",
         "2022-10"
       ],
       "test": [
@@ -18,16 +18,26 @@
       ],
       "test_months": 49
     },
+    "thesis_split": {
+      "train": [
+        "2000-05",
+        "2018-07"
+      ],
+      "test": [
+        "2018-08",
+        "2020-07"
+      ],
+      "test_months": 24
+    },
     "features": {
       "EURUSD": "FRED DEXUSEU (daily, monthly mean)",
       "M2_DIFF": "US M2 (FRED M2SL) vs euro-area M3 (ECB BSI M30), YoY %",
-      "IND_DIFF": "S&P 500 vs EURO STOXX 50, monthly log return",
+      "IND_DIFF": "S&P 500 vs EURO STOXX 50 (ECB DJES50I), monthly log return",
       "EUROFX": "CFTC Commitments of Traders, Euro FX non-commercial net / open interest",
-      "EPU_DIFF": "US EPU (policyuncertainty.com) minus equal-weighted EA aggregate of Germany, France, Italy, Spain"
+      "EPU_DIFF": "US EPU (policyuncertainty.com) minus equal-weighted EA aggregate of Germany, France, Italy, Spain",
+      "BOP_DIFF": "Euro-area minus US goods and services balance (FRED BOPGSTB, XTEXVA01EEM667S, XTIMVA01EEM667S), trillions"
     },
-    "dropped_features": [
-      "BOP_DIFF (euro-area monthly trade balance unavailable from the public endpoints at run time)"
-    ],
+    "dropped_features": [],
     "publication_lag": "explanatory block shifted one month (t-1 information for a t+1 forecast)",
     "ardl_spec": "ARDL(4,4,0,2,2,2) on first differences, re-estimated on the extended sample",
     "bootstrap": "1000 fixed-block bootstrap residual paths, block length 6",
