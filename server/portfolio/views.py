@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from django.conf import settings
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import render
 
 from . import seo
@@ -9,19 +9,37 @@ from .assets import vite_assets
 from .api import ARTIFACTS
 
 
-def spa(request: HttpRequest, **_: object) -> HttpResponse:
-    meta = seo.meta_for(request.path)
+def _spa_context(request: HttpRequest, meta: dict[str, str] | None = None) -> dict[str, object]:
     assets = vite_assets()
-    context = {
-        "meta": meta,
+    return {
+        "meta": meta or seo.meta_for(request.path),
         "json_ld": seo.json_ld(request.path, ARTIFACTS),
         "script": assets["script"],
         "style": assets["style"],
         "csp_nonce": getattr(request, "csp_nonce", ""),
         "debug": settings.DEBUG,
     }
-    response = render(request, "spa.html", context)
+
+
+def spa(request: HttpRequest, **_: object) -> HttpResponse:
+    response = render(request, "spa.html", _spa_context(request))
     response.headers["Cache-Control"] = "public, max-age=0, must-revalidate"
+    return response
+
+
+def not_found(request: HttpRequest, exception: Exception | None = None) -> HttpResponse:
+    """Serve the app shell for unknown URLs so the client router can answer."""
+    if request.path.startswith("/api/"):
+        return JsonResponse({"error": "not found", "path": request.path}, status=404)
+    meta = {
+        **seo.meta_for("/"),
+        "title": "Page not found | Moaz Al Homsi",
+        "og_title": "Page not found | Moaz Al Homsi",
+        "description": "That page is not here. The index links to the projects and the research.",
+        "robots": "noindex,follow",
+    }
+    response = render(request, "spa.html", _spa_context(request, meta), status=404)
+    response.headers["Cache-Control"] = "no-store"
     return response
 
 

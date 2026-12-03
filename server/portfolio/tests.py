@@ -1,6 +1,6 @@
 import json
 
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, override_settings
 
 
 class PageTests(SimpleTestCase):
@@ -19,6 +19,14 @@ class PageTests(SimpleTestCase):
                 res = self.client.get(path)
                 self.assertEqual(res.status_code, 200)
                 self.assertIn("/static/dist/", res.content.decode())
+
+    @override_settings(DEBUG=False, SECURE_SSL_REDIRECT=False)
+    def test_unknown_path_serves_shell_with_404(self):
+        res = self.client.get("/nope")
+        self.assertEqual(res.status_code, 404)
+        html = res.content.decode()
+        self.assertIn('id="root"', html)
+        self.assertIn("Page not found", html)
 
     def test_csp_nonce_matches_header(self):
         res = self.client.get("/")

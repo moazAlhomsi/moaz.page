@@ -2,6 +2,8 @@ from django.urls import path, re_path
 
 from portfolio import api, seo, views
 
+handler404 = "portfolio.views.not_found"
+
 urlpatterns = [
     path("api/health/", api.health, name="health"),
     path("api/analysis/manifest/", api.manifest, name="api-manifest"),

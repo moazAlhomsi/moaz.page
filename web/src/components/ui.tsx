@@ -1,32 +1,9 @@
-import { motion } from "motion/react";
 import type { ReactNode } from "react";
-
-export function Reveal({
-  children,
-  delay = 0,
-  className,
-}: {
-  children: ReactNode;
-  delay?: number;
-  className?: string;
-}) {
-  return (
-    <motion.div
-      className={className}
-      initial={{ opacity: 0, y: 14 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-60px" }}
-      transition={{ duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] }}
-    >
-      {children}
-    </motion.div>
-  );
-}
 
 export function Eyebrow({ children }: { children: ReactNode }) {
   return (
-    <p className="mono-label flex items-center gap-2">
-      <span className="h-1 w-1 rounded-full bg-emerald" />
+    <p className="label flex items-center gap-2">
+      <span className="h-1 w-1 rounded-full bg-cyan/80" />
       {children}
     </p>
   );
@@ -44,13 +21,15 @@ export function SectionHead({
   aside?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-6 border-b border-hairline pb-8 md:flex-row md:items-end md:justify-between">
-      <div className="max-w-2xl">
-        <Eyebrow>{eyebrow}</Eyebrow>
-        <h2 className="mt-4 text-[clamp(1.7rem,3.2vw,2.6rem)]">{title}</h2>
-        {lead && <p className="mt-3 max-w-xl text-[14px] leading-relaxed text-muted">{lead}</p>}
+    <div className="border-t border-hairline pt-5">
+      <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+        <div className="max-w-2xl">
+          <Eyebrow>{eyebrow}</Eyebrow>
+          <h2 className="mt-4 text-[clamp(1.55rem,2.6vw,2.15rem)]">{title}</h2>
+          {lead && <p className="mt-3 max-w-[54ch] text-[14px] leading-relaxed text-muted">{lead}</p>}
+        </div>
+        {aside && <div className="shrink-0">{aside}</div>}
       </div>
-      {aside && <div className="shrink-0">{aside}</div>}
     </div>
   );
 }
@@ -65,12 +44,10 @@ export function Stat({
   note?: string;
 }) {
   return (
-    <div className="border-l border-hairline pl-4">
-      <p className="font-display text-[clamp(1.5rem,2.4vw,2rem)] font-semibold leading-none tracking-tight text-ink num">
-        {value}
-      </p>
-      <p className="mt-2 text-[11px] uppercase tracking-[0.12em] text-dim">{label}</p>
-      {note && <p className="mt-1 text-[11px] leading-snug text-muted/80">{note}</p>}
+    <div>
+      <p className="label">{label}</p>
+      <p className="kpi mt-2.5 text-[clamp(1.5rem,2.2vw,1.85rem)]">{value}</p>
+      {note && <p className="mt-1.5 text-[11.5px] leading-snug text-dim">{note}</p>}
     </div>
   );
 }
@@ -141,7 +118,7 @@ export function Loading({ label = "Loading artifact" }: { label?: string }) {
   return (
     <div className="panel flex h-64 items-center justify-center">
       <div className="flex items-center gap-3 text-[12px] text-muted">
-        <span className="h-2 w-2 animate-pulse rounded-full bg-cyan" />
+        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan" />
         {label}
       </div>
     </div>
@@ -158,23 +135,23 @@ export function ErrorBox({ message }: { message: string }) {
 }
 
 export const chartColors = {
-  cyan: "#22D3EE",
-  emerald: "#10B981",
-  amber: "#F59E0B",
+  cyan: "#2ED3E8",
+  emerald: "#34D399",
+  amber: "#F5B84B",
   muted: "#64748B",
-  line: "#1E2938",
-  ink: "#E8EEF6",
+  line: "#1A2431",
+  ink: "#E9EFF6",
 };
 
 export const axisProps = {
-  tick: { fill: "#64748B", fontSize: 10, fontFamily: "JetBrains Mono, monospace" },
-  stroke: "#1E2938",
+  tick: { fill: "#7C8FA4", fontSize: 10, fontFamily: "JetBrains Mono, monospace" },
+  stroke: "#1A2431",
 } as const;
 
 export const tooltipStyle = {
-  backgroundColor: "#0D1219",
-  border: "1px solid #1E2938",
+  backgroundColor: "#0B1118",
+  border: "1px solid #1A2431",
   borderRadius: 10,
   fontSize: 11,
-  color: "#E8EEF6",
+  color: "#E9EFF6",
 } as const;

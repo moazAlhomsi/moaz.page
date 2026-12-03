@@ -66,6 +66,7 @@ def meta_for(path: str) -> dict[str, str]:
         "canonical": canonical,
         "path": clean,
         "site": SITE,
+        "robots": "index,follow,max-image-preview:large",
     }
 
 

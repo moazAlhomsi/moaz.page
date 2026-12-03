@@ -1,17 +1,49 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { layers, projects, type Project } from "../lib/content";
 import ProjectCard from "../components/ProjectCard";
 import { Eyebrow, SectionHead } from "../components/ui";
 
 function Drawer({ project, onClose }: { project: Project | null; onClose: () => void }) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    if (!project) return;
+    const restore = document.activeElement as HTMLElement | null;
+    const focusTimer = window.setTimeout(() => closeRef.current?.focus(), 30);
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+        return;
+      }
+      if (e.key !== "Tab" || !panelRef.current) return;
+      const nodes = Array.from(
+        panelRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((node) => node.offsetParent !== null);
+      if (nodes.length === 0) return;
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
     window.addEventListener("keydown", onKey);
-    document.body.style.overflow = project ? "hidden" : "";
+    document.body.style.overflow = "hidden";
     return () => {
+      window.clearTimeout(focusTimer);
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
+      restore?.focus?.();
     };
   }, [project, onClose]);
 
@@ -26,6 +58,7 @@ function Drawer({ project, onClose }: { project: Project | null; onClose: () => 
           onClick={onClose}
         >
           <motion.div
+            ref={panelRef}
             role="dialog"
             aria-modal="true"
             aria-label={`${project.name} details`}
@@ -42,6 +75,7 @@ function Drawer({ project, onClose }: { project: Project | null; onClose: () => 
                 <h2 className="mt-3 text-3xl font-semibold">{project.name}</h2>
               </div>
               <button
+                ref={closeRef}
                 type="button"
                 onClick={onClose}
                 className="grid h-9 w-9 place-items-center rounded-md border border-hairline text-muted hover:text-ink"
@@ -53,17 +87,17 @@ function Drawer({ project, onClose }: { project: Project | null; onClose: () => 
 
             <p className="mt-6 text-[15px] leading-relaxed text-ink/90">{project.body}</p>
 
-            <dl className="mt-8 grid grid-cols-2 gap-4 border-y border-hairline py-5">
+            <ul className="mt-8 grid gap-x-6 gap-y-2.5 border-y border-hairline py-5 sm:grid-cols-2">
               {project.facts.map((f) => (
-                <div key={f}>
-                  <dt className="mono-label text-[9px]">Fact</dt>
-                  <dd className="mt-1 text-[12px] text-ink">{f}</dd>
-                </div>
+                <li key={f} className="flex items-baseline gap-2 text-[12.5px] text-ink">
+                  <span className="h-0.5 w-0.5 shrink-0 rounded-full bg-cyan/70" />
+                  {f}
+                </li>
               ))}
-            </dl>
+            </ul>
 
             <div className="mt-6">
-              <p className="mono-label">Stack</p>
+              <p className="label">Stack</p>
               <ul className="mt-3 flex flex-wrap gap-2">
                 {project.stack.map((s) => (
                   <li key={s} className="chip">
@@ -170,20 +204,30 @@ function LayerExplorer() {
 
 export default function Projects() {
   const [open, setOpen] = useState<Project | null>(null);
+  const closeDrawer = useCallback(() => setOpen(null), []);
+  const { hash } = useLocation();
   const flagshipSlugs = ["d-labz", "kropt"];
   const flagships = projects.filter((p) => flagshipSlugs.includes(p.slug));
   const heroku = projects.filter((p) => p.tier === 1);
+  const others = projects.filter((p) => p.tier === 3 && !flagshipSlugs.includes(p.slug));
+
+  useEffect(() => {
+    const slug = hash.replace(/^#/, "");
+    if (!slug) return;
+    const match = projects.find((p) => p.slug === slug);
+    if (match) setOpen(match);
+  }, [hash]);
 
   return (
     <>
       <section className="relative overflow-hidden border-b border-hairline">
         <div className="pointer-events-none absolute inset-0 grid-bg" aria-hidden />
-        <div className="shell relative py-16 md:py-20">
+        <div className="shell relative pb-12 pt-14 md:pb-14 md:pt-20">
           <Eyebrow>Selected work · 2021 to 2026</Eyebrow>
-          <h1 className="mt-5 max-w-3xl text-[clamp(2.3rem,5vw,3.8rem)] font-semibold">
-            Seven products in production. One system still on the bench.
+          <h1 className="mt-5 max-w-[26ch] text-[clamp(2.2rem,4.6vw,3.4rem)]">
+            {projects.length} products in production. One system still on the bench.
           </h1>
-          <p className="mt-5 max-w-2xl text-[15px] leading-relaxed text-muted">
+          <p className="mt-5 max-w-[58ch] text-[15.5px] leading-[1.72] text-muted">
             The live products are run by real teams. The four Heroku apps were built between 2021
             and 2023 for coursework and consulting, and I keep them online because people still
             use them. The last card is research I am not ready to sell.
@@ -191,7 +235,7 @@ export default function Projects() {
         </div>
       </section>
 
-      <section className="shell py-14">
+      <section className="shell section">
         <SectionHead
           eyebrow="Flagships"
           title="Products I own and operate."
@@ -205,7 +249,7 @@ export default function Projects() {
       </section>
 
       <section className="border-y border-hairline bg-obsidian-2/40">
-        <div className="shell py-14">
+        <div className="shell section">
           <SectionHead
             eyebrow="Tier 1 · heroku-26"
             title="The four apps moved to the current Heroku stack."
@@ -214,7 +258,7 @@ export default function Projects() {
               <span className="chip border-cyan/30 text-cyan">stack upgraded</span>
             }
           />
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-8 grid gap-4 sm:grid-cols-2">
             {heroku.map((p) => (
               <ProjectCard key={p.slug} project={p} onOpen={setOpen} />
             ))}
@@ -226,8 +270,21 @@ export default function Projects() {
         </div>
       </section>
 
-      <section className="shell py-14" id="coming-up">
-        <div className="rounded-2xl border border-amber/25 bg-amber/[0.03] p-6 md:p-8">
+      <section className="shell section">
+        <SectionHead
+          eyebrow="Also live"
+          title="Two more still running."
+          lead="Valor-Up is the day job. DevLab Analytics is the 2025 portfolio this rebuild replaces, kept online because its notebooks still resolve there."
+        />
+        <div className="mt-8 grid gap-4 sm:grid-cols-2">
+          {others.map((p) => (
+            <ProjectCard key={p.slug} project={p} onOpen={setOpen} />
+          ))}
+        </div>
+      </section>
+
+      <section className="shell section" id="coming-up">
+        <div className="rounded-2xl border border-amber/25 bg-amber/[0.035] p-6 md:p-8">
           <div className="flex flex-wrap items-center gap-3">
             <span className="rounded-md border border-amber/40 bg-amber/10 px-2 py-1 font-mono text-[10px] tracking-[0.12em] text-amber">
               COMING UP · R&D
@@ -252,7 +309,7 @@ export default function Projects() {
         </div>
       </section>
 
-      <Drawer project={open} onClose={() => setOpen(null)} />
+      <Drawer project={open} onClose={closeDrawer} />
     </>
   );
 }

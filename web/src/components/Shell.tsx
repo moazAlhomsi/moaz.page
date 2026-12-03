@@ -13,46 +13,52 @@ export default function Shell({ children }: { children: ReactNode }) {
   const location = useLocation();
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="flex min-h-screen flex-col">
       <a
         href="#content"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-cyan focus:px-3 focus:py-2 focus:text-obsidian"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-ink focus:px-3 focus:py-2 focus:text-obsidian"
       >
         Skip to content
       </a>
 
-      <header className="sticky top-0 z-40 border-b border-hairline/70 bg-obsidian/80 backdrop-blur-xl">
-        <div className="shell flex h-16 items-center justify-between gap-4">
-          <Link to="/" className="group flex items-center gap-3" onClick={() => setOpen(false)}>
-            <span className="grid h-8 w-8 place-items-center rounded-md border border-hairline bg-obsidian-2 font-mono text-[11px] font-semibold tracking-tight text-cyan">
-              MA
+      <header className="sticky top-0 z-40 border-b border-hairline bg-obsidian/85 backdrop-blur-xl">
+        <div className="shell flex h-14 items-center justify-between gap-4">
+          <Link to="/" className="group flex items-baseline gap-3" onClick={() => setOpen(false)}>
+            <span className="text-[14px] font-semibold tracking-[-0.012em] text-ink">
+              Moaz Al Homsi
             </span>
-            <span className="flex flex-col leading-none">
-              <span className="text-[13px] font-semibold tracking-tight text-ink">Moaz Al Homsi</span>
-              <span className="mono-label mt-1 text-[9px]">Economist · Systems</span>
-            </span>
+            <span className="label hidden text-[10px] sm:inline">Econometrics · AI systems</span>
           </Link>
 
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
+          <nav className="hidden items-center gap-7 md:flex" aria-label="Primary">
             {nav.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 className={({ isActive }) =>
-                  `rounded-md px-3 py-2 text-[13px] transition-colors ${
+                  `relative py-2 text-[13px] transition-colors ${
                     isActive ? "text-ink" : "text-muted hover:text-ink"
                   }`
                 }
               >
-                {item.label}
+                {({ isActive }) => (
+                  <>
+                    {item.label}
+                    <span
+                      aria-hidden
+                      className={`absolute inset-x-0 -bottom-[9px] h-px bg-ink transition-opacity ${
+                        isActive ? "opacity-100" : "opacity-0"
+                      }`}
+                    />
+                  </>
+                )}
               </NavLink>
             ))}
             <a
-              className="ml-2 inline-flex h-9 items-center gap-2 rounded-md border border-hairline bg-obsidian-2 px-3 text-[12px] text-ink transition-colors hover:border-[#33465c]"
+              className="btn btn-ghost ml-1 h-8 px-3 text-[12px]"
               href="mailto:moaz.alhomsi@outlook.com"
             >
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald" />
-              Available for work
+              Email
             </a>
           </nav>
 
@@ -86,19 +92,28 @@ export default function Shell({ children }: { children: ReactNode }) {
               transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               className="overflow-hidden border-t border-hairline bg-obsidian md:hidden"
             >
-              <div className="shell flex flex-col gap-1 py-4">
+              <div className="shell flex flex-col py-3">
                 {nav.map((item) => (
                   <NavLink
                     key={item.to}
                     to={item.to}
                     onClick={() => setOpen(false)}
                     className={({ isActive }) =>
-                      `rounded-md px-2 py-2.5 text-sm ${isActive ? "bg-obsidian-3 text-ink" : "text-muted"}`
+                      `border-b border-hairline/60 py-3 text-[14px] last:border-0 ${
+                        isActive ? "text-ink" : "text-muted"
+                      }`
                     }
                   >
                     {item.label}
                   </NavLink>
                 ))}
+                <a
+                  href="mailto:moaz.alhomsi@outlook.com"
+                  className="py-3 text-[14px] text-cyan"
+                  onClick={() => setOpen(false)}
+                >
+                  Email
+                </a>
               </div>
             </motion.div>
           )}
@@ -109,50 +124,55 @@ export default function Shell({ children }: { children: ReactNode }) {
         {children}
       </main>
 
-      <footer className="mt-24 border-t border-hairline">
-        <div className="shell grid gap-10 py-12 md:grid-cols-[1.4fr_1fr_1fr]">
+      <footer className="border-t border-hairline">
+        <div className="shell grid gap-10 py-12 md:grid-cols-[1.6fr_1fr_1fr]">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="grid h-7 w-7 place-items-center rounded-md border border-hairline bg-obsidian-2 font-mono text-[10px] text-cyan">
-                MA
-              </span>
-              <span className="text-sm font-semibold">Moaz Al Homsi</span>
-            </div>
-            <p className="mt-4 max-w-sm text-[13px] leading-relaxed text-muted">
-              Econometrics, AI systems and the occasional Heroku app that refuses to retire.
-              Based in Borås, working across the Nordics and MENA.
+            <p className="text-[14px] font-semibold tracking-[-0.01em]">Moaz Al Homsi</p>
+            <p className="mt-3 max-w-sm text-[13px] leading-relaxed text-muted">
+              Econometrics, AI systems and the occasional Heroku app that refuses to retire. Based
+              in Borås, working across the Nordics and MENA.
+            </p>
+            <p className="mt-4 flex items-center gap-2 text-[12px] text-dim">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald" />
+              Open to forecasting and evaluation work
             </p>
           </div>
           <div>
-            <p className="mono-label">Elsewhere</p>
+            <p className="label">Elsewhere</p>
             <ul className="mt-4 space-y-2 text-[13px] text-muted">
               <li>
-                <a className="link-underline" href="https://github.com/moazAlhomsi">
+                <a className="transition-colors hover:text-ink" href="https://github.com/moazAlhomsi">
                   GitHub
                 </a>
               </li>
               <li>
-                <a className="link-underline" href="https://www.linkedin.com/in/moazalhomsi">
+                <a
+                  className="transition-colors hover:text-ink"
+                  href="https://www.linkedin.com/in/moazalhomsi"
+                >
                   LinkedIn
                 </a>
               </li>
               <li>
-                <a className="link-underline" href="https://d-labz.org">
+                <a className="transition-colors hover:text-ink" href="https://d-labz.org">
                   D-LabZ
                 </a>
               </li>
               <li>
-                <a className="link-underline" href="https://kropt.app">
+                <a className="transition-colors hover:text-ink" href="https://kropt.app">
                   KROPT
                 </a>
               </li>
             </ul>
           </div>
           <div>
-            <p className="mono-label">Contact</p>
+            <p className="label">Contact</p>
             <ul className="mt-4 space-y-2 text-[13px] text-muted">
               <li>
-                <a className="link-underline" href="mailto:moaz.alhomsi@outlook.com">
+                <a
+                  className="transition-colors hover:text-ink"
+                  href="mailto:moaz.alhomsi@outlook.com"
+                >
                   moaz.alhomsi@outlook.com
                 </a>
               </li>

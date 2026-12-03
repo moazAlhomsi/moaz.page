@@ -1,10 +1,10 @@
 import { Link } from "react-router-dom";
 import type { Project } from "../lib/content";
 
-const statusStyle: Record<Project["status"], string> = {
-  LIVE: "border-emerald/40 bg-emerald/10 text-emerald",
-  UPGRADED: "border-cyan/40 bg-cyan/10 text-cyan",
-  "COMING UP": "border-amber/40 bg-amber/10 text-amber",
+const statusTone: Record<Project["status"], string> = {
+  LIVE: "text-emerald",
+  UPGRADED: "text-cyan",
+  "COMING UP": "text-amber",
 };
 
 export default function ProjectCard({
@@ -16,21 +16,22 @@ export default function ProjectCard({
 }) {
   const inner = (
     <>
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="mono-label text-[9px]">{project.role}</p>
-          <h3 className="mt-2 text-[19px] font-semibold tracking-tight">{project.name}</h3>
+          <p className="label">{project.role}</p>
+          <h3 className="mt-2 text-[18px] font-semibold tracking-[-0.02em]">{project.name}</h3>
         </div>
         <span
-          className={`shrink-0 rounded-md border px-2 py-1 font-mono text-[9px] tracking-[0.1em] ${statusStyle[project.status]}`}
+          className={`flex shrink-0 items-center gap-1.5 pt-1 font-mono text-[9px] uppercase tracking-[0.14em] ${statusTone[project.status]}`}
         >
+          <span className="h-1 w-1 rounded-full bg-current" />
           {project.status}
         </span>
       </div>
 
       <p className="mt-3 text-[13px] leading-relaxed text-muted">{project.tagline}</p>
 
-      <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[10px] text-dim">
+      <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-1.5 font-mono text-[10px] text-dim">
         {project.facts.map((f) => (
           <li key={f} className="flex items-center gap-1.5">
             <span className="h-0.5 w-0.5 rounded-full bg-cyan/70" />
@@ -39,9 +40,9 @@ export default function ProjectCard({
         ))}
       </ul>
 
-      <div className="mt-6 flex items-center justify-between border-t border-hairline pt-3">
+      <div className="mt-6 flex items-center justify-between border-t border-hairline pt-3.5">
         <span className="font-mono text-[10px] text-dim">{project.stack.slice(0, 2).join(" · ")}</span>
-        <span className="text-[11px] text-cyan">Open →</span>
+        <span className="text-[11.5px] text-cyan">Open →</span>
       </div>
     </>
   );
@@ -49,9 +50,10 @@ export default function ProjectCard({
   if (onOpen) {
     return (
       <button
+        id={project.slug}
         type="button"
         onClick={() => onOpen(project)}
-        className="panel group w-full p-5 text-left transition-colors hover:border-[#2c3d52]"
+        className="panel group w-full scroll-mt-20 p-5 text-left transition-colors hover:border-[#2a3644]"
       >
         {inner}
       </button>
@@ -61,7 +63,8 @@ export default function ProjectCard({
   return (
     <Link
       to={`/projects#${project.slug}`}
-      className="panel group block p-5 transition-colors hover:border-[#2c3d52]"
+      id={project.slug}
+      className="panel group block scroll-mt-20 p-5 transition-colors hover:border-[#2a3644]"
     >
       {inner}
     </Link>
