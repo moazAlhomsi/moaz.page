@@ -170,7 +170,8 @@ function LayerExplorer() {
 
 export default function Projects() {
   const [open, setOpen] = useState<Project | null>(null);
-  const flagships = projects.filter((p) => p.tier === 3).slice(0, 2);
+  const flagshipSlugs = ["d-labz", "kropt"];
+  const flagships = projects.filter((p) => flagshipSlugs.includes(p.slug));
   const heroku = projects.filter((p) => p.tier === 1);
 
   return (

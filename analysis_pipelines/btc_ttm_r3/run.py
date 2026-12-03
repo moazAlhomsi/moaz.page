@@ -290,12 +290,10 @@ def main() -> int:
             row["pinball_90"] = pinball(y_all, q90, 0.9)
             row["crps"] = crps_from_quantiles(y_all, qs)
             row["coverage_80"] = float(np.mean((y_all >= q10) & (y_all <= q90)) * 100)
-            # conformalised 90%: rescale the 10-90 band using the validation block
-            width = np.maximum(q90 - q10, 1e-9)
             row["median_rmse"] = float(np.sqrt(np.mean((y_all - q50) ** 2)))
         metrics[key] = row
 
-    # 90% interval via split-conformal calibration on the first third of windows
+    # 90% interval via split-conformal calibration on the first 12 windows
     cal_n = max(3, len(windows) // 3)
     cal = windows[:cal_n]
     scores = []

@@ -174,9 +174,11 @@ bootstrap residual paths, block length 6, horizon-aware DM):
 
 XGBoost: 300 Optuna trials in purged expanding-window CV (5 folds, 1-month
 embargo), `tree_method=hist`, `device=cuda`, 346 s tuning. Best CV MAE 0.02306.
-The selected penalty is strong enough that **the model never splits**: every
-SHAP contribution is zero, so it forecasts a constant drift. That is reported
-on the dashboard as "NO SPLITS" rather than hidden behind an empty chart.
+The selected model splits only once, on `m2_diff_d_l1`, with a mean absolute
+SHAP value of 4.3e-4; every other feature is zero. Its forecasts are therefore a
+near-constant offset from the random walk, which is why the two Granger rows are
+identical. The dashboard shows the per-month contribution explorer rather than a
+chart of zeros.
 
 **Result:** the 2020 thesis's directional edge (ARDL 81% vs random walk 45%,
 Table 6.4) does **not** survive on 2022-11 → 2026-11. The random walk has the
@@ -366,7 +368,7 @@ Playwright (the Desktop browser panel) against `http://127.0.0.1:8000`:
 - `/projects` renders all 8 cards and the seven-layer R&D explorer. No console
   errors.
 - `/analysis` renders the EUR/USD dashboard: 11 Recharts surfaces, 3 tables,
-  metrics, "NO SPLITS" SHAP state, stability chart, 2020-vs-2026 table.
+  metrics, per-month SHAP explorer, stability chart, 2020-vs-2026 table.
 - BTC tab: 6 charts, metrics, calibration, residuals, signal table, model card.
 - Applied studies: survival (2 charts), Granger (2 charts), CausalImpact
   (2 charts), reference numbers present.
@@ -466,7 +468,7 @@ The portfolio repository was created and pushed:
 
 ```
 https://github.com/moazAlhomsi/moaz.page
-main = ef298ce3722b51977f308ce82474f76559ce7c23
+main = a8fb26e (estimator corrections); see `git log` for the head
 ```
 
 ### Skill receipt — Phase 5

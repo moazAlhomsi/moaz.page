@@ -40,6 +40,7 @@ export default function EurusdPanel() {
   const state = useApi<EurusdArtifact>("/analysis/eurusd/");
   const [mode, setMode] = useState<Mode>("fixed");
   const [horizon, setHorizon] = useState<"1" | "2" | "3">("1");
+  const [shapFeature, setShapFeature] = useState<string>("");
 
   const merged = useMemo(() => {
     if (state.status !== "ready") return [];
@@ -69,9 +70,14 @@ export default function EurusdPanel() {
     band50: [r.p25, r.p75],
   }));
 
-  const shap = data.fixed_split.xgboost.shap.slice(0, 10).map((s) => ({
-    feature: s.feature.replace(/_/g, " "),
-    value: s.mean_abs_shap,
+  const shapFeatures = data.fixed_split.xgboost.shap.map((s) => s.feature);
+  const topShap = data.fixed_split.xgboost.shap.find((s) => s.mean_abs_shap > 0);
+  const activeShap = shapFeatures.includes(shapFeature)
+    ? shapFeature
+    : (topShap?.feature ?? shapFeatures[0] ?? "");
+  const shapRows = (data.fixed_split.xgboost.shap_sample ?? []).map((s) => ({
+    month: s.i + 1,
+    value: s.values[activeShap] ?? 0,
   }));
   const shapTotal = data.fixed_split.xgboost.shap.reduce((sum, s) => sum + s.mean_abs_shap, 0);
 
@@ -226,7 +232,7 @@ export default function EurusdPanel() {
                 </tr>
               </thead>
               <tbody>
-                {Object.entries(data.granger).map(([model, lags]) => (
+                {Object.entries(data.granger).filter(([model]) => model !== "Random walk").map(([model, lags]) => (
                   <tr key={model}>
                     <td>{model}</td>
                     {[1, 2, 3, 4, 5, 6].map((lag) => {
@@ -243,36 +249,55 @@ export default function EurusdPanel() {
             </table>
           </div>
           <DataNote>
-            The tuned XGBoost model never splits, so it forecasts a constant drift. Its differenced
-            forecasts therefore match the random walk and the two rows carry identical p-values.
+            The tuned XGBoost model's forecasts differ from the random walk by a near-constant
+            offset, so its differenced forecasts match and the two rows carry identical p-values.
+            The random-walk row is omitted: its differenced forecast is the actual's lagged change,
+            which makes the test collinear.
           </DataNote>
         </ChartFrame>
 
-        <ChartFrame title="What XGBoost looked at" caption="Mean absolute SHAP value on the test window, first seed of the ensemble.">
-          {shapTotal > 0 ? (
+        <ChartFrame
+          title="What XGBoost looked at"
+          caption={`Per-month SHAP contribution for ${activeShap.replace(/_/g, " ")} across ${shapRows.length} exported test months. Pick another feature to inspect it.`}
+          actions={
+            <select
+              aria-label="SHAP feature"
+              value={activeShap}
+              onChange={(e) => setShapFeature(e.target.value)}
+              className="border border-hairline bg-obsidian-2 px-2 py-1 font-mono text-[11px] text-ink"
+            >
+              {shapFeatures.map((feature) => (
+                <option key={feature} value={feature}>
+                  {feature.replace(/_/g, " ")}
+                </option>
+              ))}
+            </select>
+          }
+        >
+          {shapRows.length > 0 ? (
             <div className="h-[260px] w-full">
               <ResponsiveContainer>
-                <BarChart data={shap} layout="vertical" margin={{ top: 0, right: 12, left: 4, bottom: 0 }}>
-                  <CartesianGrid stroke={chartColors.line} strokeDasharray="2 4" horizontal={false} />
-                  <XAxis type="number" {...axisProps} tickLine={false} />
-                  <YAxis type="category" dataKey="feature" width={130} {...axisProps} tickLine={false} />
-                  <Tooltip contentStyle={tooltipStyle} formatter={(v) => (typeof v === "number" ? v.toFixed(4) : v)} />
-                  <Bar dataKey="value" fill={chartColors.emerald} radius={[0, 3, 3, 0]} barSize={10} />
+                <BarChart data={shapRows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                  <CartesianGrid stroke={chartColors.line} strokeDasharray="2 4" vertical={false} />
+                  <XAxis dataKey="month" {...axisProps} tickLine={false} />
+                  <YAxis {...axisProps} tickLine={false} width={64} />
+                  <Tooltip
+                    contentStyle={tooltipStyle}
+                    formatter={(v) => (typeof v === "number" ? v.toExponential(2) : v)}
+                    labelFormatter={(v) => `Test month ${v}`}
+                  />
+                  <Bar dataKey="value" fill={chartColors.emerald} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           ) : (
-            <div className="flex h-[260px] flex-col justify-center gap-3 border border-hairline bg-raised/40 p-5">
-              <p className="font-mono text-[10px] tracking-[0.14em] text-amber">NO SPLITS</p>
-              <p className="text-[13px] leading-relaxed text-muted">
-                Every SHAP value is zero. Under the tuned penalty the model never split on any
-                feature, so it forecasts a constant drift. That is why its RMSE lands next to the
-                random walk instead of beating it.
-              </p>
-            </div>
+            <p className="py-10 text-[13px] text-muted">No per-sample contributions were exported.</p>
           )}
           <DataNote>
-            {data.methodology.xgboost.trials} Optuna trials, {data.methodology.xgboost.seeds} seeds,
+            Mean |SHAP|: {topShap ? `${topShap.feature.replace(/_/g, " ")} ${fmt.num(topShap.mean_abs_shap, 5)}` : "all zero"}
+            {shapTotal > 0 && ", every other feature 0.00000"}. The model's forecasts are a
+            near-constant offset from the random walk, so its Granger row matches the walk.
+            {" "}{data.methodology.xgboost.trials} Optuna trials, {data.methodology.xgboost.seeds} seeds,
             {" "}{data.methodology.xgboost.cv}. Best CV MAE {fmt.num(data.fixed_split.xgboost.cv_mae, 4)}.
           </DataNote>
         </ChartFrame>
@@ -388,7 +413,7 @@ export default function EurusdPanel() {
               )}
               <li>
                 <span className="text-ink">Model.</span> {data.methodology.ardl_spec}. The
-                XGBoost feature space is the same stationary block.
+                XGBoost uses the same monthly panel and lag block.
               </li>
               <li>
                 <span className="text-ink">Intervals.</span> {data.methodology.bootstrap}.

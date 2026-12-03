@@ -511,7 +511,6 @@ def main() -> int:
     print("tuning xgboost on GPU ...")
     xg = run_xgb(f, TRAIN_END)
     xgb_pred_level = test["eurusd"].shift(1).reindex(xg["index"]) + xg["pred"]
-    xgb_actual_level = test["eurusd"].reindex(xg["index"])
 
     # ---- comparable evaluation window ------------------------------------
     common = (ardl_level.index.intersection(rw_pred.index)
