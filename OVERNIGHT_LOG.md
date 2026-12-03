@@ -173,7 +173,7 @@ bootstrap residual paths, block length 6, horizon-aware DM):
 | 3 | 47 | 0.0409 | 0.0294 | 1.192 | 54.3% | 0.349 |
 
 XGBoost: 300 Optuna trials in purged expanding-window CV (5 folds, 1-month
-embargo), `tree_method=hist`, `device=cuda`, 346 s tuning. Best CV MAE 0.02306.
+embargo), `tree_method=hist`, `device=cuda`, 346 s tuning. Best CV MAE 0.0188.
 The selected model splits only once, on `m2_diff_d_l1`, with a mean absolute
 SHAP value of 4.3e-4; every other feature is zero. Its forecasts are therefore a
 near-constant offset from the random walk, which is why the two Granger rows are
@@ -427,22 +427,32 @@ to nothing, so a live deploy and live curl checks are impossible from here.
 
    ```bash
    heroku create moaz-page --stack heroku-26
+   heroku git:remote -a moaz-page
    heroku config:set DJANGO_SECRET_KEY=… DJANGO_ALLOWED_HOSTS=moaz.page,www.moaz.page,moaz-page.herokuapp.com \
      DJANGO_CSRF_TRUSTED_ORIGINS=https://moaz.page,https://www.moaz.page SITE_URL=https://moaz.page
    git push heroku main
+   heroku domains:add moaz.page
+   heroku domains:add www.moaz.page
+   heroku domains            # note the *.herokudns.com target for each host
    ```
+
+   `SECURE_SSL_REDIRECT` defaults to on when `DEBUG=0`, and
+   `SECURE_PROXY_SSL_HEADER` trusts Heroku's `X-Forwarded-Proto`, so no extra
+   config is needed for redirects.
 
 3. Point DNS at the host and set TLS to Full (Strict):
 
    ```bash
-   # CNAME for www, ALIAS/ANAME or flattened CNAME for the apex
+   # Use the *.herokudns.com targets from `heroku domains`, not the
+   # herokuapp.com hostname: a plain CNAME there fails TLS.
    curl -X POST -H "Authorization: Bearer $CF_API_TOKEN" -H "Content-Type: application/json" \
      "https://api.cloudflare.com/client/v4/zones/$CF_ZONE_ID/dns_records" \
-     -d '{"type":"CNAME","name":"www","content":"moaz-page.herokuapp.com","proxied":true}'
+     -d '{"type":"CNAME","name":"www","content":"<target-from-heroku-domains>","proxied":true}'
    ```
 
-   Apex records on Cloudflare must use the provider's flattening/CNAME support;
-   do not guess an IP.
+   For the apex, create a proxied CNAME at `@` pointing at its Heroku target;
+   Cloudflare flattens it. Do not guess an IP. Wait for `heroku certs:auto` to
+   report the certificate issued before enabling Full (Strict).
 
 4. After DNS propagates, verify:
 
@@ -468,7 +478,7 @@ The portfolio repository was created and pushed:
 
 ```
 https://github.com/moazAlhomsi/moaz.page
-main = a8fb26e (estimator corrections); see `git log` for the head
+main = a2774d4 and later; `git log --oneline -1` shows the head
 ```
 
 ### Skill receipt — Phase 5
@@ -526,3 +536,19 @@ the pipeline code. The following were fixed and the affected pipelines rerun:
   from the artifacts instead of literals.
 - **Copy.** D-LabZ tagline restored, flagship cards limited to the two owned
   products, and the studies Granger note no longer claims Toda–Yamamoto.
+
+---
+
+## 10. Audit pass 3 — corrections applied
+
+- BTC residual histogram now uses a numeric bucket key, so the axis labels no
+  longer print `NaN` (verified in the DOM: zero matches).
+- BTC metrics table exports pinball loss for P10, P50 and P90 alongside CRPS and
+  coverage.
+- Random-walk PT cell shows `n/a`; the test is undefined when direction is.
+- EUR/USD XGBoost conformal interval is on the page: half-width 0.0311 EUR,
+  covering 84.8% of the 46 test months.
+- Deploy runbook corrected: `heroku git:remote`, `heroku domains:add` for apex
+  and www, use the returned `*.herokudns.com` targets (not `herokuapp.com`), and
+  wait for the Heroku certificate before Full (Strict).
+- Stale log figures fixed: CV MAE 0.0188, head commit noted by `git log`.

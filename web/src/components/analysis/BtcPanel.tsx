@@ -42,7 +42,6 @@ export default function BtcPanel() {
     const bins = 14;
     const width = (max - min) / bins || 1;
     const counts = Array.from({ length: bins }, (_, i) => ({
-      bucket: `${Math.round(min + i * width).toLocaleString("en-US")}`,
       count: 0,
       mid: min + (i + 0.5) * width,
     }));
@@ -183,6 +182,9 @@ export default function BtcPanel() {
                   <th>MASE</th>
                   <th>MAPE</th>
                   <th>CRPS</th>
+                  <th>P10 loss</th>
+                  <th>P50 loss</th>
+                  <th>P90 loss</th>
                   <th>80% cov.</th>
                 </tr>
               </thead>
@@ -195,6 +197,9 @@ export default function BtcPanel() {
                     <td>{fmt.num(m.mase, 3)}</td>
                     <td>{fmt.pct(m.mape, 1)}</td>
                     <td className={m.crps ? "text-emerald" : "dim"}>{m.crps ? fmt.num(m.crps, 1) : "n/a"}</td>
+                    <td className="dim">{m.pinball_10 !== undefined ? fmt.num(m.pinball_10, 1) : "n/a"}</td>
+                    <td className="dim">{m.pinball_50 !== undefined ? fmt.num(m.pinball_50, 1) : "n/a"}</td>
+                    <td className="dim">{m.pinball_90 !== undefined ? fmt.num(m.pinball_90, 1) : "n/a"}</td>
                     <td className={m.coverage_80 ? "text-cyan" : "dim"}>{m.coverage_80 ? fmt.pct(m.coverage_80, 0) : "n/a"}</td>
                   </tr>
                 ))}
@@ -202,8 +207,10 @@ export default function BtcPanel() {
             </table>
           </div>
           <DataNote>
-            CRPS is approximated from the nine quantiles. Coverage counts the share of actual
-            closes inside the P10–P90 band. A well-calibrated 80% band covers about 80%.
+            CRPS is approximated from the nine quantiles. Pinball loss is the quantile loss for
+            P10/P50/P90; lower is better, and only the TTM rows export quantiles. Coverage counts
+            the share of actual closes inside the P10–P90 band. A well-calibrated 80% band covers
+            about 80%.
           </DataNote>
         </ChartFrame>
 
@@ -249,7 +256,7 @@ export default function BtcPanel() {
             <ResponsiveContainer>
               <BarChart data={histogram} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
                 <CartesianGrid stroke={chartColors.line} strokeDasharray="2 4" vertical={false} />
-                <XAxis dataKey="bucket" {...axisProps} tickLine={false} minTickGap={20} tickFormatter={(v: string) => fmt.compact(Number(v))} />
+                <XAxis dataKey="mid" {...axisProps} tickLine={false} minTickGap={20} tickFormatter={(v: number) => fmt.compact(v)} />
                 <YAxis {...axisProps} tickLine={false} width={44} />
                 <Tooltip contentStyle={tooltipStyle} />
                 <Bar dataKey="count" fill={chartColors.cyan} radius={[3, 3, 0, 0]} />

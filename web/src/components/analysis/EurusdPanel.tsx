@@ -81,6 +81,15 @@ export default function EurusdPanel() {
   }));
   const shapTotal = data.fixed_split.xgboost.shap.reduce((sum, s) => sum + s.mean_abs_shap, 0);
 
+  const conformalQ = data.fixed_split.xgboost.conformal_q90;
+  const xgbForecast = new Map(data.fixed_split.forecasts.xgboost.map((p) => [p.period, p.value]));
+  const conformalPairs = data.fixed_split.actual
+    .filter((p) => xgbForecast.has(p.period))
+    .map((p) => Math.abs(p.value - (xgbForecast.get(p.period) as number)));
+  const conformalCoverage = conformalPairs.length
+    ? conformalPairs.filter((d) => d <= conformalQ).length / conformalPairs.length
+    : 0;
+
   return (
     <div className="space-y-4">
       <div className="panel p-5 md:p-6">
@@ -205,7 +214,9 @@ export default function EurusdPanel() {
                     <td>{fmt.num(r.mase, 3)}</td>
                     <td>{r.model === "Random walk" ? "n/a" : fmt.pct(r.direction_accuracy, 0)}</td>
                     <td className={(r.dm_vs_rw.p ?? 1) < 0.05 ? "text-emerald" : "dim"}>{fmt.p(r.dm_vs_rw.p)}</td>
-                    <td className={(r.pt_direction.p ?? 1) < 0.1 ? "text-cyan" : "dim"}>{fmt.p(r.pt_direction.p)}</td>
+                    <td className={(r.pt_direction.p ?? 1) < 0.1 ? "text-cyan" : "dim"}>
+                      {r.model === "Random walk" ? "n/a" : fmt.p(r.pt_direction.p)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -417,7 +428,9 @@ export default function EurusdPanel() {
               </li>
               <li>
                 <span className="text-ink">Intervals.</span> {data.methodology.bootstrap}.
-                XGBoost uses split conformal at 90%.
+                XGBoost uses split conformal at 90%: half-width {fmt.num(conformalQ, 4)} EUR, with{" "}
+                {fmt.pct(conformalCoverage * 100, 1)} of the {conformalPairs.length} test months
+                inside.
               </li>
             </ul>
           </div>
