@@ -24,6 +24,7 @@ class ContentSecurityPolicyMiddleware:
             "font-src 'self' https://fonts.gstatic.com data:; "
             "img-src 'self' data: https:; "
             "connect-src 'self'; "
+            "frame-src https://*.herokuapp.com; "
             "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; "
             "object-src 'none'; upgrade-insecure-requests"
         )

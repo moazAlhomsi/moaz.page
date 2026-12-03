@@ -39,7 +39,10 @@ export default function Counter({
   return (
     <span ref={ref} className={`num ${className}`}>
       {prefix}
-      {shown.toFixed(decimals)}
+      {shown.toLocaleString("en-US", {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+      })}
       {suffix}
     </span>
   );

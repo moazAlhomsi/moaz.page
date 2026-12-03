@@ -14,6 +14,7 @@ import {
   YAxis,
 } from "recharts";
 import type { EurusdArtifact } from "../../lib/types";
+import ThesisTables from "./ThesisTables";
 import { fmt, useApi } from "../../lib/api";
 import {
   ChartFrame,
@@ -190,6 +191,8 @@ export default function EurusdPanel() {
           {fmt.pct(rep.lagged.xgboost_direction, 1)}.
         </DataNote>
       </ChartFrame>
+
+      <ThesisTables tables={data.thesis_baseline.tables as Record<string, unknown>} />
 
       <div className="flex flex-wrap items-end justify-between gap-3 pt-6">
         <div>

@@ -85,6 +85,12 @@ class ApiTests(SimpleTestCase):
                 self.assertEqual(json.loads(res.content)["study"], slug)
         self.assertEqual(self.client.get("/api/analysis/studies/nope/").status_code, 404)
 
+    def test_csp_allows_the_embedded_research_apps(self):
+        res = self.client.get("/")
+        csp = res.headers["Content-Security-Policy"]
+        self.assertIn("frame-src https://*.herokuapp.com", csp)
+        self.assertIn("frame-ancestors 'none'", csp)
+
     def test_manifest_lists_every_artifact(self):
         res = self.client.get("/api/analysis/manifest/")
         self.assertEqual(res.status_code, 200)

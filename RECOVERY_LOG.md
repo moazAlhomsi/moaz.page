@@ -161,9 +161,25 @@ API token with `Zone → DNS → Edit` + `Account → Cloudflare Tunnel → Edit
 | Copy pointed at a handoff command that was missing | The `heroku stack:set` line above | — |
 
 Three of the four embedded Heroku apps (`basic-forest-app`, `geometric-app`,
-`bank-campaign-app`) currently fail DNS (`curl` → 000), so their frames cannot load until
-the dynos exist again — the page says exactly that instead of pretending. `moaz.herokuapp.com`
-answers 200.
+`bank-campaign-app`) briefly failed DNS (`curl` → 000); by the time of the second audit they
+answered 200 again, so the frames load. `moaz.herokuapp.com` answers 200 as well.
+
+### Audit round 3 — the embed was blocked by our own CSP
+
+`server/portfolio/middleware.py` set `default-src 'self'` without `frame-src`, so the browser
+refused `https://bank-campaign-app.herokuapp.com` and the project page showed an empty panel.
+The header now carries `frame-src https://*.herokuapp.com`, a test asserts it
+(`test_csp_allows_the_embedded_research_apps`), and `/projects/bank-campaign` renders the live
+Streamlit app inside the page with a clean console. That is the brief's "inside moaz.page,
+interactive, without computing here" — the model runs on the app's own host.
+
+The thesis artifact held all seven tables and the panel showed one. `ThesisTables.tsx` now
+renders 6.1, 6.2, 6.3, 6.5, 6.6 and 6.7 beside the 6.4 measurement table (28 rows, read from
+`eurusd_thesis.json`). Home counters also regained thousands separators (`7,043`, not `7043`).
+
+Tests: `manage.py test portfolio` → 11 OK. `tsc -b --noEmit` → 0. `npm run build` → 0.
+Deployment to `https://moaz.page` remains the only unmet requirement, for the credential reason
+recorded above; no code change can add a DNS record without it.
 
 Until one credential arrives the site is served from the quick tunnel
 (`https://puerto-alto-acid-approx.trycloudflare.com`), which dies with this desktop and whose URL
