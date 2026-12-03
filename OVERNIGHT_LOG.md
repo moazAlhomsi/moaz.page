@@ -626,3 +626,21 @@ Checks: pipeline exit 0 (twice, after the BOP correction: 468 s and 452 s);
 `tsc -b --noEmit` exit 0; `npm run build` exit 0; `DJANGO_DEBUG=1 python
 server/manage.py test portfolio` 9 tests OK; `/analysis` loads with no console
 errors; `/` renders the new card.
+
+---
+
+## 12. Live public preview (2026-12-03)
+
+`https://puerto-alto-acid-approx.trycloudflare.com` serves the built site through
+a Cloudflare quick tunnel (cloudflared 2026.11.2, HTTP/2), with Django in
+non-debug mode on 127.0.0.1:8000 (`--insecure` for the built assets). Verified
+over the public URL: `/`, `/analysis`, the hashed JS bundle and
+`/api/analysis/eurusd/` all return 200, the replication table shows 75.0% with
+PT 0.032, and the browser console is clean.
+
+This is temporary. The URL changes whenever cloudflared restarts, and both
+processes must stay running on this machine. `moaz.page` still has no DNS
+record. The machine's named tunnel (`~/.cloudflared/config.yml`, tunnel
+`1bad9ca6-...`) routes `d-labz.org` to localhost:8765 and its credentials JSON
+is absent, so it cannot serve this app without the tunnel token or a Cloudflare
+API token.

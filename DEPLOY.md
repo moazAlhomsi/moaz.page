@@ -3,6 +3,26 @@
 Target: `https://moaz.page` served by the Django app in `server/`, proxied by
 Cloudflare, origin TLS validated with Full (Strict).
 
+## 0. Live now: Cloudflare quick tunnel
+
+The named tunnel on this machine (`~/.cloudflared/config.yml`, tunnel
+`1bad9ca6-...`) is configured for `d-labz.org` and its credentials file is
+missing, so it cannot serve this app; `moaz.page` itself has no DNS record. A
+quick tunnel gives a working public URL without account credentials:
+
+```bash
+# cloudflared (single binary; the copy used here lives in %TEMP%)
+cloudflared tunnel --url http://127.0.0.1:8000 --no-autoupdate
+
+# in another shell, serve the built site in non-debug mode with static files
+cd server
+DJANGO_DEBUG=0 DJANGO_SECURE_SSL_REDIRECT=0   DJANGO_ALLOWED_HOSTS="127.0.0.1,localhost,.trycloudflare.com"   DJANGO_CSRF_TRUSTED_ORIGINS="https://*.trycloudflare.com"   ../.venv/Scripts/python.exe manage.py runserver 127.0.0.1:8000 --noreload --insecure
+```
+
+The `https://<random>.trycloudflare.com` URL changes on every restart and lives
+only while both processes run. For the real domain, the Heroku and DNS steps
+below still need their two credentials.
+
 Order matters. Heroku's Automated Certificate Management (ACM) issues the origin
 certificate only after the custom domain resolves to its `*.herokudns.com`
 target, and Cloudflare cannot validate that certificate until it exists. So:
