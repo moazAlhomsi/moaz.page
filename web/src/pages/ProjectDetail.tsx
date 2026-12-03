@@ -13,7 +13,6 @@ export default function ProjectDetail() {
   const next = projects[(index + 1) % projects.length];
   const prev = projects[(index - 1 + projects.length) % projects.length];
   const embeddable = Boolean(project.href) && project.tier < 3;
-  const online = project.slug === "datascience";
 
   return (
     <div className="shell section">
@@ -90,12 +89,15 @@ export default function ProjectDetail() {
               src={project.href}
               title={`${project.name} live app`}
               loading="lazy"
+              referrerPolicy="no-referrer"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"
               className="h-[560px] w-full bg-obsidian-2"
             />
             <p className="border-t border-hairline px-4 py-3 text-[11px] leading-relaxed text-dim">
-              {online
-                ? "The app runs on Heroku and streams its own page into this frame. This site only hosts the frame; the model on the other side does its own compute."
-                : "This frame points at a free Heroku dyno. If it stays blank, the dyno was removed after the free tier ended — the source and the retrained model are on GitHub, and the study is reproduced under analysis."}
+              The app runs on its own host and streams its page into this frame. This site only
+              hosts the frame; the model on the other side does its own compute. If the frame stays
+              blank, the free dyno is asleep or gone — the same model is retrained from source in
+              the repository.
             </p>
           </section>
         ) : (

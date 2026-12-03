@@ -177,6 +177,13 @@ The thesis artifact held all seven tables and the panel showed one. `ThesisTable
 renders 6.1, 6.2, 6.3, 6.5, 6.6 and 6.7 beside the 6.4 measurement table (28 rows, read from
 `eurusd_thesis.json`). Home counters also regained thousands separators (`7,043`, not `7043`).
 
+The first version of that block printed raw artifact keys (`r2`, `bg_p`, `coef · bop_diff -0.0340 / 0.1320`),
+which is unreadable as statistics. It now labels every coefficient as `coef (SE)`, names the
+Breusch–Godfrey and F tests, reports an underflowed p as `< 0.0001` rather than `0`, and headers
+the 6.7 crisis rows as RMSE and directional hit rate. The embed caption no longer claims the dyno
+may be gone while the app is visibly loading; the iframe also carries `sandbox` and
+`referrerPolicy="no-referrer"`, and the Streamlit app still renders inside it with a clean console.
+
 Tests: `manage.py test portfolio` → 11 OK. `tsc -b --noEmit` → 0. `npm run build` → 0.
 Deployment to `https://moaz.page` remains the only unmet requirement, for the credential reason
 recorded above; no code change can add a DNS record without it.
