@@ -70,12 +70,15 @@ class ApiTests(SimpleTestCase):
         res = self.client.get("/api/analysis/btc/")
         self.assertEqual(res.status_code, 200)
         data = json.loads(res.content)
-        self.assertIn("ttm_finetuned", data["metrics"])
-        self.assertGreater(len(data["fan"]), 0)
-        self.assertEqual(len(data["fan"][0]["p10"]), data["fan"][0]["dates"].__len__())
+        self.assertEqual(set(data["metrics"]), {"24h", "7d", "30d"})
+        self.assertIn("ttm_finetuned", data["metrics"]["30d"])
+        fan = data["fan"]["30d"]
+        self.assertEqual(len(fan["dates"]), 30)
+        for band in ("p10", "p25", "p50", "p75", "p90"):
+            self.assertEqual(len(fan[band]), len(fan["dates"]))
 
     def test_studies(self):
-        for slug in ["survival", "granger", "causal_impact"]:
+        for slug in ["churn", "granger", "causal_impact"]:
             with self.subTest(slug=slug):
                 res = self.client.get(f"/api/analysis/studies/{slug}/")
                 self.assertEqual(res.status_code, 200)
@@ -86,4 +89,4 @@ class ApiTests(SimpleTestCase):
         res = self.client.get("/api/analysis/manifest/")
         self.assertEqual(res.status_code, 200)
         ids = {row["id"] for row in json.loads(res.content)["artifacts"]}
-        self.assertEqual(ids, {"eurusd", "btc", "survival", "granger", "causal_impact"})
+        self.assertEqual(ids, {"eurusd", "btc", "churn", "granger", "causal_impact"})

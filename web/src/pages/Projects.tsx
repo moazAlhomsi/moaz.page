@@ -3,6 +3,8 @@ import { useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { layers, projects, type Project } from "../lib/content";
 import ProjectCard from "../components/ProjectCard";
+import EditorialCard from "../components/EditorialCard";
+import Marquee from "../components/motion/Marquee";
 import { Eyebrow, SectionHead } from "../components/ui";
 
 function Drawer({ project, onClose }: { project: Project | null; onClose: () => void }) {
@@ -108,6 +110,9 @@ function Drawer({ project, onClose }: { project: Project | null; onClose: () => 
             </div>
 
             <div className="mt-8 flex flex-wrap gap-3">
+              <a className="btn btn-ghost" href={`/projects/${project.slug}`}>
+                Full page
+              </a>
               {project.href && (
                 <a className="btn btn-primary" href={project.href} target="_blank" rel="noreferrer">
                   Open live site
@@ -235,15 +240,30 @@ export default function Projects() {
         </div>
       </section>
 
+      <Marquee items={["SELECTED WORK", "QUANTITATIVE RESEARCH", "APPLIED STATISTICS"]} />
+
       <section className="shell section">
         <SectionHead
           eyebrow="Flagships"
           title="Products I own and operate."
           lead="Both are multi-tenant, both take payments, and both keep the model on a short leash."
         />
-        <div className="mt-8 grid gap-4 md:grid-cols-2">
-          {flagships.map((p) => (
-            <ProjectCard key={p.slug} project={p} onOpen={setOpen} />
+        <div className="mt-6">
+          {flagships.map((project, index) => (
+            <EditorialCard
+              key={project.slug}
+              index={index + 1}
+              title={project.name}
+              tagline={project.tagline}
+              status={project.status}
+              href={project.href}
+              meta={[
+                { label: "Domain", value: project.role },
+                { label: "Architecture", value: project.stack.slice(0, 2).join(" · ") },
+                { label: "Facts", value: project.facts.slice(0, 2).join(" · ") },
+              ]}
+              accent={index === 0 ? "cyan" : "emerald"}
+            />
           ))}
         </div>
       </section>

@@ -29,3 +29,5 @@ deploy_backup/
 *.key
 *.csr
 origin.crt
+
+web/tsconfig.tsbuildinfo

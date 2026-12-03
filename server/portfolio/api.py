@@ -10,7 +10,7 @@ from django.http import HttpRequest, JsonResponse
 ARTIFACTS: dict[str, Path] = {
     "eurusd": Path(settings.ARTIFACTS_DIR) / "eurusd_thesis.json",
     "btc": Path(settings.ARTIFACTS_DIR) / "btc_ttm_r3.json",
-    "survival": Path(settings.ARTIFACTS_DIR) / "study_survival.json",
+    "churn": Path(settings.ARTIFACTS_DIR) / "study_churn.json",
     "granger": Path(settings.ARTIFACTS_DIR) / "study_granger.json",
     "causal_impact": Path(settings.ARTIFACTS_DIR) / "study_causalimpact.json",
 }
@@ -74,7 +74,7 @@ def manifest(request: HttpRequest) -> JsonResponse:
                 "title": data.get("title") or data.get("methodology", {}).get("data", name),
                 "generated_at": data.get("generated_at", ""),
                 "size_bytes": path.stat().st_size,
-                "endpoint": f"/api/analysis/{'studies/' + name if name in {'survival', 'granger', 'causal_impact'} else name}/",
+                "endpoint": f"/api/analysis/{'studies/' + name if name in {'churn', 'granger', 'causal_impact'} else name}/",
             }
         )
     return JsonResponse({"artifacts": rows})
@@ -89,7 +89,7 @@ def btc(request: HttpRequest) -> JsonResponse:
 
 
 def study(request: HttpRequest, slug: str) -> JsonResponse:
-    if slug not in {"survival", "granger", "causal_impact", "causalimpact"}:
+    if slug not in {"churn", "granger", "causal_impact", "causalimpact"}:
         return JsonResponse({"error": "unknown study"}, status=404)
     key = "causal_impact" if slug == "causalimpact" else slug
     return _json_response(request, key)

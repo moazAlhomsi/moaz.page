@@ -2,13 +2,17 @@ import { Link, useParams } from "react-router-dom";
 import { motion } from "motion/react";
 import EurusdPanel from "../components/analysis/EurusdPanel";
 import BtcPanel from "../components/analysis/BtcPanel";
-import StudiesPanel from "../components/analysis/StudiesPanel";
+import ChurnPanel from "../components/analysis/ChurnPanel";
+import GrangerPanel from "../components/analysis/GrangerPanel";
+import CausalPanel from "../components/analysis/CausalPanel";
 import { Eyebrow } from "../components/ui";
 
 const tabs = [
   { id: "thesis", label: "EUR/USD thesis", note: "2020 vs 2026" },
-  { id: "btc", label: "BTC × TTM-R3", note: "quantile forecasts" },
-  { id: "studies", label: "Applied studies", note: "survival, Granger, causal" },
+  { id: "btc", label: "BTC forecasts", note: "TTM-R3 · 3 horizons" },
+  { id: "churn", label: "Churn survival", note: "business retention" },
+  { id: "granger", label: "Granger causality", note: "eggs & chickens" },
+  { id: "causal", label: "Facebook 2018", note: "CausalImpact" },
 ] as const;
 
 type TabId = (typeof tabs)[number]["id"];
@@ -22,18 +26,18 @@ export default function Analysis() {
       <section className="relative overflow-hidden border-b border-hairline">
         <div className="pointer-events-none absolute inset-0 grid-bg" aria-hidden />
         <div className="shell relative pb-6 pt-14 md:pt-20">
-          <Eyebrow>Research · computed offline, served as JSON</Eyebrow>
+          <Eyebrow>Research · five studies, computed offline</Eyebrow>
           <h1 className="mt-5 max-w-[26ch] text-[clamp(2.2rem,4.6vw,3.4rem)]">
             The numbers, with the test that decides whether they mean anything.
           </h1>
           <p className="mt-5 max-w-[56ch] text-[15.5px] leading-[1.72] text-muted">
-            Three research programmes ran on a local RTX 5060 Ti and exported the results you see
-            here. The browser never touches a GPU, and no figure on this page is typed by hand.
+            Five programmes ran on a local RTX 5060 Ti and exported the results you see here. The
+            browser never touches a GPU, and no figure on this page is typed by hand.
           </p>
 
           <nav
             aria-label="Research programmes"
-            className="mt-10 flex gap-8 overflow-x-auto border-b border-hairline"
+            className="mt-10 flex gap-6 overflow-x-auto border-b border-hairline"
           >
             {tabs.map((t) => {
               const isActive = active === t.id;
@@ -46,8 +50,10 @@ export default function Analysis() {
                     isActive ? "text-ink" : "text-muted hover:text-ink"
                   }`}
                 >
-                  <span className="block text-[13.5px] font-medium tracking-[-0.01em]">{t.label}</span>
-                  <span className="mt-1 block font-mono text-[9.5px] uppercase tracking-[0.12em] text-dim">
+                  <span className="block whitespace-nowrap text-[13px] font-medium tracking-[-0.01em]">
+                    {t.label}
+                  </span>
+                  <span className="mt-1 block whitespace-nowrap font-mono text-[9px] uppercase tracking-[0.12em] text-dim">
                     {t.note}
                   </span>
                   <span
@@ -72,7 +78,9 @@ export default function Analysis() {
         >
           {active === "thesis" && <EurusdPanel />}
           {active === "btc" && <BtcPanel />}
-          {active === "studies" && <StudiesPanel />}
+          {active === "churn" && <ChurnPanel />}
+          {active === "granger" && <GrangerPanel />}
+          {active === "causal" && <CausalPanel />}
         </motion.div>
       </section>
 
@@ -81,16 +89,16 @@ export default function Analysis() {
           <div>
             <p className="label">How the artifacts are built</p>
             <p className="mt-3 text-[12.5px] leading-relaxed text-muted">
-              Python scripts in analysis_pipelines fetch raw data, fit the models and write JSON
-              into analysis_artifacts. They are reproducible from a clean clone, given network
-              access to FRED, the ECB, CFTC, Binance and Yahoo Finance.
+              Python scripts in analysis_pipelines fetch raw data, fit the models and write JSON into
+              analysis_artifacts. They are reproducible from a clean clone, given network access to
+              FRED, the ECB, CFTC, Binance, Yahoo Finance and the IBM Telco sample.
             </p>
           </div>
           <div>
             <p className="label">What the API does</p>
             <p className="mt-3 text-[12.5px] leading-relaxed text-muted">
-              Django reads the JSON files once, caches them in memory and serves them with an ETag.
-              A browser refresh is cheap, and a GPU is never in the request path.
+              Django reads the JSON files once, caches them in memory and serves them with an ETag. A
+              browser refresh is cheap, and a GPU is never in the request path.
             </p>
           </div>
           <div>

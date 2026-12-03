@@ -1,632 +1,301 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "2.0.0",
   "study": "causal_impact",
-  "title": "The cost of the Cambridge Analytica week",
+  "title": "What the Cambridge Analytica week cost, as far as a counterfactual can say",
   "design": {
-    "series": "META (formerly FB) daily close, USD",
+    "series": "META weekly close, USD (ticker renamed from FB in 2022-06)",
     "controls": [
-      "gspc",
-      "ndx",
-      "googl",
-      "amzn",
-      "msft"
+      "CARL-B.CO",
+      "GS",
+      "MCD",
+      "NVS",
+      "WMT"
     ],
-    "pre_period": [
-      "2017-01-03",
-      "2018-03-16"
+    "pre": [
+      "2015-12-28",
+      "2018-03-05"
     ],
-    "post_period": [
-      "2018-03-19",
-      "2018-05-31"
+    "post": [
+      "2018-03-12",
+      "2018-07-16"
     ],
-    "prior_level_sd": 0.01,
-    "model": "Bayesian structural time series, local level + regression (pycausalimpact)"
+    "seasonality": "52 weeks",
+    "frequency": "weekly, W-FRI last close",
+    "n_pre": 114,
+    "n_post": 18,
+    "control_correlation": {
+      "CARL-B.CO": 0.4559,
+      "GS": 0.263,
+      "MCD": 0.4007,
+      "NVS": 0.2605,
+      "WMT": 0.1355
+    },
+    "method": "Bayesian structural time series: local level + deterministic 52-week seasonal + five regressors, fitted with statsmodels UnobservedComponents (Kalman filter, MLE)."
   },
   "summary": {
-    "actual_mean": 171.61461522028998,
-    "counterfactual_mean": 177.95866832291387,
-    "counterfactual_lower": 173.44102793770952,
-    "counterfactual_upper": 182.4763087081182,
-    "abs_effect": -6.344053102623889,
-    "rel_effect_pct": -3.5649025486706454,
-    "p_value": 0.0
+    "actual_mean": 180.0582,
+    "predicted_mean": 177.2356,
+    "effect_mean": 2.8227,
+    "effect_lower": -11.5886,
+    "effect_upper": 18.618,
+    "cumulative": 50.81,
+    "cumulative_lower": -208.59,
+    "cumulative_upper": 335.12,
+    "rel_effect_pct": 1.5926,
+    "p_value": 0.6767
   },
-  "pointwise": [
-    {
-      "date": "2018-03-19",
-      "actual": 172.55999755859375,
-      "counterfactual": 179.67771605069927,
-      "lower": 175.7292819861735,
-      "upper": 183.62615011522507
-    },
-    {
-      "date": "2018-03-20",
-      "actual": 168.14999389648438,
-      "counterfactual": 179.08269532405396,
-      "lower": 175.10989252645737,
-      "upper": 183.05549812165054
-    },
-    {
-      "date": "2018-03-21",
-      "actual": 169.38999938964844,
-      "counterfactual": 177.7392147401367,
-      "lower": 173.74219177607017,
-      "upper": 181.73623770420323
-    },
-    {
-      "date": "2018-03-22",
-      "actual": 164.88999938964844,
-      "counterfactual": 173.91139421239234,
-      "lower": 169.8902969638843,
-      "upper": 177.9324914609004
-    },
-    {
-      "date": "2018-03-23",
-      "actual": 159.38999938964844,
-      "counterfactual": 169.6818134730602,
-      "lower": 165.63678521745524,
-      "upper": 173.7268417286652
-    },
-    {
-      "date": "2018-03-26",
-      "actual": 160.05999755859375,
-      "counterfactual": 178.29903894097743,
-      "lower": 174.23022042753564,
-      "upper": 182.36785745441918
-    },
-    {
-      "date": "2018-03-27",
-      "actual": 152.22000122070312,
-      "counterfactual": 171.0016896326585,
-      "lower": 166.909219156038,
-      "upper": 175.094160109279
-    },
-    {
-      "date": "2018-03-28",
-      "actual": 153.02999877929688,
-      "counterfactual": 170.77539992267396,
-      "lower": 166.65941339345716,
-      "upper": 174.89138645189075
-    },
-    {
-      "date": "2018-03-29",
-      "actual": 159.7899932861328,
-      "counterfactual": 174.36802716410227,
-      "lower": 170.2286581765176,
-      "upper": 178.50739615168698
-    },
-    {
-      "date": "2018-04-02",
-      "actual": 155.38999938964844,
-      "counterfactual": 170.448831756286,
-      "lower": 166.28621165326658,
-      "upper": 174.61145185930548
-    },
-    {
-      "date": "2018-04-03",
-      "actual": 156.11000061035156,
-      "counterfactual": 171.69462482980876,
-      "lower": 167.5088827655213,
-      "upper": 175.88036689409623
-    },
-    {
-      "date": "2018-04-04",
-      "actual": 155.10000610351562,
-      "counterfactual": 175.348094029891,
-      "lower": 171.13935702986007,
-      "upper": 179.5568310299219
-    },
-    {
-      "date": "2018-04-05",
-      "actual": 159.33999633789062,
-      "counterfactual": 174.4654092508417,
-      "lower": 170.23380226978676,
-      "upper": 178.69701623189667
-    },
-    {
-      "date": "2018-04-06",
-      "actual": 157.1999969482422,
-      "counterfactual": 171.05144280480323,
-      "lower": 166.79708878229914,
-      "upper": 175.30579682730735
-    },
-    {
-      "date": "2018-04-09",
-      "actual": 157.92999267578125,
-      "counterfactual": 172.47560344361165,
-      "lower": 168.19862335767712,
-      "upper": 176.7525835295462
-    },
-    {
-      "date": "2018-04-10",
-      "actual": 165.0399932861328,
-      "counterfactual": 176.46258625121143,
-      "lower": 172.16309916992319,
-      "upper": 180.76207333249965
-    },
-    {
-      "date": "2018-04-11",
-      "actual": 166.32000732421875,
-      "counterfactual": 175.6177747457489,
-      "lower": 171.29589787697438,
-      "upper": 179.9396516145234
-    },
-    {
-      "date": "2018-04-12",
-      "actual": 163.8699951171875,
-      "counterfactual": 177.80681274029808,
-      "lower": 173.4626614796337,
-      "upper": 182.1509640009625
-    },
-    {
-      "date": "2018-04-13",
-      "actual": 164.52000427246094,
-      "counterfactual": 177.33665688586626,
-      "lower": 172.97034486286378,
-      "upper": 181.7029689088687
-    },
-    {
-      "date": "2018-04-16",
-      "actual": 164.8300018310547,
-      "counterfactual": 178.4573038450291,
-      "lower": 174.06894296778808,
-      "upper": 182.8456647222701
-    },
-    {
-      "date": "2018-04-17",
-      "actual": 168.66000366210938,
-      "counterfactual": 181.62956006601445,
-      "lower": 177.21926056421376,
-      "upper": 186.0398595678151
-    },
-    {
-      "date": "2018-04-18",
-      "actual": 166.36000061035156,
-      "counterfactual": 181.64702251530798,
-      "lower": 177.2148929817466,
-      "upper": 186.0791520488694
-    },
-    {
-      "date": "2018-04-19",
-      "actual": 168.10000610351562,
-      "counterfactual": 178.565058986363,
-      "lower": 174.11120641707527,
-      "upper": 183.01891155565073
-    },
-    {
-      "date": "2018-04-20",
-      "actual": 166.27999877929688,
-      "counterfactual": 175.65861186621316,
-      "lower": 171.18314169922124,
-      "upper": 180.1340820332051
-    },
-    {
-      "date": "2018-04-23",
-      "actual": 165.83999633789062,
-      "counterfactual": 175.45454892685513,
-      "lower": 170.9575650796172,
-      "upper": 179.951532774093
-    },
-    {
-      "date": "2018-04-24",
-      "actual": 159.69000244140625,
-      "counterfactual": 172.50730365914504,
-      "lower": 167.98890856475563,
-      "upper": 177.02569875353447
-    },
-    {
-      "date": "2018-04-25",
-      "actual": 159.69000244140625,
-      "counterfactual": 171.96341360269588,
-      "lower": 167.42370824489058,
-      "upper": 176.50311896050118
-    },
-    {
-      "date": "2018-04-26",
-      "actual": 174.16000366210938,
-      "counterfactual": 175.28172410018777,
-      "lower": 170.7208080472035,
-      "upper": 179.84264015317208
-    },
-    {
-      "date": "2018-04-27",
-      "actual": 173.58999633789062,
-      "counterfactual": 174.577874893069,
-      "lower": 169.99584633040664,
-      "upper": 179.15990345573135
-    },
-    {
-      "date": "2018-04-30",
-      "actual": 172.0,
-      "counterfactual": 172.42746802350297,
-      "lower": 167.8244237856385,
-      "upper": 177.03051226136745
-    },
-    {
-      "date": "2018-05-01",
-      "actual": 173.86000061035156,
-      "counterfactual": 175.4306531364989,
-      "lower": 170.8066887375852,
-      "upper": 180.0546175354126
-    },
-    {
-      "date": "2018-05-02",
-      "actual": 176.07000732421875,
-      "counterfactual": 174.44970236133656,
-      "lower": 169.8049120249376,
-      "upper": 179.09449269773552
-    },
-    {
-      "date": "2018-05-03",
-      "actual": 174.02000427246094,
-      "counterfactual": 174.95887927585133,
-      "lower": 170.29335596374702,
-      "upper": 179.62440258795564
-    },
-    {
-      "date": "2018-05-04",
-      "actual": 176.61000061035156,
-      "counterfactual": 178.71068177826874,
-      "lower": 174.0245172183677,
-      "upper": 183.39684633816978
-    },
-    {
-      "date": "2018-05-07",
-      "actual": 177.97000122070312,
-      "counterfactual": 180.37288494788825,
-      "lower": 175.66616966128376,
-      "upper": 185.07960023449274
-    },
-    {
-      "date": "2018-05-08",
-      "actual": 178.9199981689453,
-      "counterfactual": 180.1664524090561,
-      "lower": 175.43927573625865,
-      "upper": 184.8936290818535
-    },
-    {
-      "date": "2018-05-09",
-      "actual": 182.66000366210935,
-      "counterfactual": 182.01360911696935,
-      "lower": 177.2660592433478,
-      "upper": 186.7611589905909
-    },
-    {
-      "date": "2018-05-10",
-      "actual": 185.52999877929688,
-      "counterfactual": 184.13904063191458,
-      "lower": 179.37120461237618,
-      "upper": 188.906876651453
-    },
-    {
-      "date": "2018-05-11",
-      "actual": 186.9900054931641,
-      "counterfactual": 183.56197216780282,
-      "lower": 178.77393595074142,
-      "upper": 188.3500083848642
-    },
-    {
-      "date": "2018-05-14",
-      "actual": 186.63999938964844,
-      "counterfactual": 184.16305817951778,
-      "lower": 179.3549066300577,
-      "upper": 188.97120972897784
-    },
-    {
-      "date": "2018-05-15",
-      "actual": 184.32000732421875,
-      "counterfactual": 182.56995054432747,
-      "lower": 177.7417674668894,
-      "upper": 187.3981336217655
-    },
-    {
-      "date": "2018-05-16",
-      "actual": 183.1999969482422,
-      "counterfactual": 183.2797181534535,
-      "lower": 178.4315863136679,
-      "upper": 188.12784999323912
-    },
-    {
-      "date": "2018-05-17",
-      "actual": 183.75999450683597,
-      "counterfactual": 181.82054656976777,
-      "lower": 176.9525477157594,
-      "upper": 186.68854542377613
-    },
-    {
-      "date": "2018-05-18",
-      "actual": 182.67999267578125,
-      "counterfactual": 181.17913459254942,
-      "lower": 176.29134947561656,
-      "upper": 186.0669197094823
-    },
-    {
-      "date": "2018-05-21",
-      "actual": 184.4900054931641,
-      "counterfactual": 182.09106996692,
-      "lower": 177.18357836162974,
-      "upper": 186.99856157221026
-    },
-    {
-      "date": "2018-05-22",
-      "actual": 183.8000030517578,
-      "counterfactual": 182.1783781985515,
-      "lower": 177.2512589222727,
-      "upper": 187.10549747483032
-    },
-    {
-      "date": "2018-05-23",
-      "actual": 186.8999938964844,
-      "counterfactual": 184.15747659666144,
-      "lower": 179.2108075285549,
-      "upper": 189.10414566476797
-    },
-    {
-      "date": "2018-05-24",
-      "actual": 185.92999267578125,
-      "counterfactual": 184.0031637493607,
-      "lower": 179.03702184884622,
-      "upper": 188.9693056498752
-    },
-    {
-      "date": "2018-05-25",
-      "actual": 184.9199981689453,
-      "counterfactual": 184.57929786623274,
-      "lower": 179.59375919095106,
-      "upper": 189.56483654151444
-    },
-    {
-      "date": "2018-05-29",
-      "actual": 185.7400054931641,
-      "counterfactual": 184.5110728648436,
-      "lower": 179.50621258813126,
-      "upper": 189.515933141556
-    },
-    {
-      "date": "2018-05-30",
-      "actual": 187.6699981689453,
-      "counterfactual": 185.01255446033684,
-      "lower": 179.9884468882304,
-      "upper": 190.03666203244325
-    },
-    {
-      "date": "2018-05-31",
-      "actual": 191.77999877929688,
-      "counterfactual": 185.08673853990663,
-      "lower": 180.04345712769288,
-      "upper": 190.1300199521204
-    }
-  ],
-  "cumulative": [
-    {
-      "date": "2018-03-19",
-      "effect": -7.117718492105524
-    },
-    {
-      "date": "2018-03-20",
-      "effect": -18.050419919675107
-    },
-    {
-      "date": "2018-03-21",
-      "effect": -26.399635270163373
-    },
-    {
-      "date": "2018-03-22",
-      "effect": -35.42103009290727
-    },
-    {
-      "date": "2018-03-23",
-      "effect": -45.71284417631904
-    },
-    {
-      "date": "2018-03-26",
-      "effect": -63.95188555870271
-    },
-    {
-      "date": "2018-03-27",
-      "effect": -82.73357397065809
-    },
-    {
-      "date": "2018-03-28",
-      "effect": -100.47897511403517
-    },
-    {
-      "date": "2018-03-29",
-      "effect": -115.05700899200463
-    },
-    {
-      "date": "2018-04-02",
-      "effect": -130.1158413586422
-    },
-    {
-      "date": "2018-04-03",
-      "effect": -145.7004655780994
-    },
-    {
-      "date": "2018-04-04",
-      "effect": -165.94855350447477
-    },
-    {
-      "date": "2018-04-05",
-      "effect": -181.07396641742585
-    },
-    {
-      "date": "2018-04-06",
-      "effect": -194.9254122739869
-    },
-    {
-      "date": "2018-04-09",
-      "effect": -209.4710230418173
-    },
-    {
-      "date": "2018-04-10",
-      "effect": -220.8936160068959
-    },
-    {
-      "date": "2018-04-11",
-      "effect": -230.19138342842606
-    },
-    {
-      "date": "2018-04-12",
-      "effect": -244.12820105153665
-    },
-    {
-      "date": "2018-04-13",
-      "effect": -256.944853664942
-    },
-    {
-      "date": "2018-04-16",
-      "effect": -270.5721556789164
-    },
-    {
-      "date": "2018-04-17",
-      "effect": -283.54171208282145
-    },
-    {
-      "date": "2018-04-18",
-      "effect": -298.82873398777787
-    },
-    {
-      "date": "2018-04-19",
-      "effect": -309.29378687062524
-    },
-    {
-      "date": "2018-04-20",
-      "effect": -318.67239995754153
-    },
-    {
-      "date": "2018-04-23",
-      "effect": -328.28695254650603
-    },
-    {
-      "date": "2018-04-24",
-      "effect": -341.10425376424485
-    },
-    {
-      "date": "2018-04-25",
-      "effect": -353.3776649255345
-    },
-    {
-      "date": "2018-04-26",
-      "effect": -354.4993853636129
-    },
-    {
-      "date": "2018-04-27",
-      "effect": -355.48726391879126
-    },
-    {
-      "date": "2018-04-30",
-      "effect": -355.9147319422942
-    },
-    {
-      "date": "2018-05-01",
-      "effect": -357.48538446844157
-    },
-    {
-      "date": "2018-05-02",
-      "effect": -355.8650795055594
-    },
-    {
-      "date": "2018-05-03",
-      "effect": -356.8039545089498
-    },
-    {
-      "date": "2018-05-04",
-      "effect": -358.904635676867
-    },
-    {
-      "date": "2018-05-07",
-      "effect": -361.3075194040521
-    },
-    {
-      "date": "2018-05-08",
-      "effect": -362.55397364416285
-    },
-    {
-      "date": "2018-05-09",
-      "effect": -361.9075790990229
-    },
-    {
-      "date": "2018-05-10",
-      "effect": -360.51662095164056
-    },
-    {
-      "date": "2018-05-11",
-      "effect": -357.08858762627926
-    },
-    {
-      "date": "2018-05-14",
-      "effect": -354.6116464161486
-    },
-    {
-      "date": "2018-05-15",
-      "effect": -352.8615896362573
-    },
-    {
-      "date": "2018-05-16",
-      "effect": -352.94131084146863
-    },
-    {
-      "date": "2018-05-17",
-      "effect": -351.00186290440047
-    },
-    {
-      "date": "2018-05-18",
-      "effect": -349.50100482116864
-    },
-    {
-      "date": "2018-05-21",
-      "effect": -347.10206929492455
-    },
-    {
-      "date": "2018-05-22",
-      "effect": -345.48044444171825
-    },
-    {
-      "date": "2018-05-23",
-      "effect": -342.7379271418953
-    },
-    {
-      "date": "2018-05-24",
-      "effect": -340.8110982154748
-    },
-    {
-      "date": "2018-05-25",
-      "effect": -340.4703979127622
-    },
-    {
-      "date": "2018-05-29",
-      "effect": -339.24146528444174
-    },
-    {
-      "date": "2018-05-30",
-      "effect": -336.5840215758333
-    },
-    {
-      "date": "2018-05-31",
-      "effect": -329.890761336443
-    }
-  ],
-  "reference_outputs": {
-    "note": "Figures quoted in the brief. The notebook that produced them is not in this repository, and its exact window and priors cannot be recovered, so the table above is a fresh run with the design shown.",
-    "actual": 183.68,
-    "counterfactual": 173.56,
-    "relative_pct": 5.83,
-    "ci": [
-      3.63,
-      7.95
+  "pointwise": {
+    "dates": [
+      "2018-03-16",
+      "2018-03-23",
+      "2018-03-30",
+      "2018-04-06",
+      "2018-04-13",
+      "2018-04-20",
+      "2018-04-27",
+      "2018-05-04",
+      "2018-05-11",
+      "2018-05-18",
+      "2018-05-25",
+      "2018-06-01",
+      "2018-06-08",
+      "2018-06-15",
+      "2018-06-22",
+      "2018-06-29",
+      "2018-07-06",
+      "2018-07-13"
     ],
-    "p": 0.0
+    "actual": [
+      183.3341,
+      157.8779,
+      151.5783,
+      155.7087,
+      162.9592,
+      164.7025,
+      172.5078,
+      174.9345,
+      180.9271,
+      180.9469,
+      183.1657,
+      192.1496,
+      187.3061,
+      193.992,
+      199.8261,
+      192.4765,
+      201.302,
+      205.3532
+    ],
+    "predicted": [
+      181.5326,
+      176.7482,
+      179.8104,
+      181.1795,
+      176.4458,
+      171.4246,
+      174.2961,
+      179.9068,
+      179.3386,
+      177.3017,
+      177.8438,
+      174.394,
+      179.3059,
+      178.4094,
+      176.149,
+      174.3382,
+      175.1263,
+      176.6897
+    ],
+    "lower": [
+      175.7134,
+      168.379,
+      169.4079,
+      169.6415,
+      162.9292,
+      156.6099,
+      158.3737,
+      162.1411,
+      160.9969,
+      158.1018,
+      157.5338,
+      153.7646,
+      157.1595,
+      156.2801,
+      151.8568,
+      149.7533,
+      148.8276,
+      150.4334
+    ],
+    "upper": [
+      187.1449,
+      184.6351,
+      189.288,
+      192.3775,
+      189.0604,
+      184.9089,
+      189.3711,
+      196.5654,
+      195.9919,
+      195.1331,
+      197.0296,
+      194.8185,
+      200.3223,
+      200.3408,
+      198.8578,
+      196.5994,
+      198.813,
+      201.2504
+    ],
+    "effect": [
+      1.8015,
+      -18.8703,
+      -28.2321,
+      -25.4708,
+      -13.4866,
+      -6.7221,
+      -1.7883,
+      -4.9723,
+      1.5885,
+      3.6453,
+      5.3219,
+      17.7556,
+      8.0002,
+      15.5826,
+      23.6772,
+      18.1384,
+      26.1756,
+      28.6635
+    ]
   },
-  "critique": [
-    "A local-level state space assumes the counterfactual keeps its pre-period drift. META was already trending up into March 2018, so part of the gap may be trend, not treatment.",
-    "Returns are a cleaner target than price levels: differencing removes the unit root and stops the fit from chasing a trend it cannot forecast.",
-    "Add a placebo test: rerun the same window on a date with no news. If the model reports an effect there too, the design is picking up drift.",
-    "Cointegration between META and the controls would justify a levels model with an error-correction term; without that test the level specification is a judgement call."
+  "cumulative": {
+    "dates": [
+      "2018-03-16",
+      "2018-03-23",
+      "2018-03-30",
+      "2018-04-06",
+      "2018-04-13",
+      "2018-04-20",
+      "2018-04-27",
+      "2018-05-04",
+      "2018-05-11",
+      "2018-05-18",
+      "2018-05-25",
+      "2018-06-01",
+      "2018-06-08",
+      "2018-06-15",
+      "2018-06-22",
+      "2018-06-29",
+      "2018-07-06",
+      "2018-07-13"
+    ],
+    "effect": [
+      1.9441,
+      -16.7168,
+      -44.681,
+      -69.7811,
+      -82.8877,
+      -89.2562,
+      -90.7343,
+      -95.2382,
+      -93.1632,
+      -89.0093,
+      -83.2407,
+      -65.1098,
+      -56.6951,
+      -40.7514,
+      -16.6916,
+      1.8031,
+      28.3488,
+      57.3342
+    ],
+    "lower": [
+      -3.8108,
+      -30.0114,
+      -65.6637,
+      -101.3053,
+      -124.311,
+      -142.6176,
+      -160.6042,
+      -178.2695,
+      -188.9941,
+      -201.1783,
+      -210.7238,
+      -209.6732,
+      -218.9611,
+      -221.3125,
+      -219.2463,
+      -220.3244,
+      -214.8334,
+      -208.594
+    ],
+    "upper": [
+      7.6207,
+      -3.9847,
+      -23.2925,
+      -37.1706,
+      -39.3143,
+      -34.9521,
+      -21.9688,
+      -11.949,
+      3.4797,
+      25.145,
+      48.3561,
+      83.8968,
+      109.9226,
+      144.481,
+      189.3973,
+      230.1411,
+      279.6959,
+      335.1235
+    ]
+  },
+  "robustness": {
+    "price_level": {
+      "label": "Price level, no seasonal component",
+      "effect": 0.9105,
+      "cumulative": 16.39,
+      "rel_effect_pct": 0.5082,
+      "p": 0.9475
+    },
+    "return_based": {
+      "label": "Log returns, no seasonal component",
+      "effect": -0.011388,
+      "cumulative": -0.204989,
+      "rel_effect_pct": -64.5321,
+      "p": 0.8825
+    },
+    "placebo": {
+      "label": "Placebo: fake intervention 2017-09-11 to 2017-12-04",
+      "effect": 0.4,
+      "cumulative": 4.8,
+      "rel_effect_pct": 0.2306,
+      "p": 0.98
+    },
+    "short_window": {
+      "label": "Event window 2018-03-12 to 2018-04-06, same pre-period",
+      "effect": -17.6929,
+      "cumulative": -70.77,
+      "rel_effect_pct": -9.8394,
+      "p": 0.0
+    },
+    "fixed_level": {
+      "label": "Deterministic level (no random walk in the counterfactual)",
+      "effect": 10.7651,
+      "cumulative": 193.77,
+      "rel_effect_pct": 6.3589,
+      "p": 0.0
+    }
+  },
+  "window_note": "The headline window ends four months after the event, by which point META had recovered. The short_window row isolates the immediate reaction; read the two together.",
+  "notes": [
+    "BSTS fitted with the statsmodels simulation path (Kalman filter + MLE). It is the same model family as Google's CausalImpact, without the TensorFlow Probability dependency.",
+    "Counterfactual bands use the fitted level and irregular variances: 1,200 draws, forecast errors cumulated as a local level requires, plus the filtered uncertainty in the level at the end of the pre-period. Parameter uncertainty is not propagated, so the intervals are slightly narrow.",
+    "The pre-period holds two 52-week seasonal cycles. That is thin for a seasonal state; the no-seasonal robustness row exists to show what the choice is worth.",
+    "The p-value is a two-sided posterior tail probability on the cumulative effect, not a sampling p-value.",
+    "A placebo window is a stronger test than any prior: if a quiet period also shows a large effect, the design is reading drift."
   ],
   "environment": {
     "python": "3.14.3",
     "platform": "Windows-11-10.0.26300-SP0",
-    "generated_at": "2026-12-02T23:38:56.772753+00:00"
+    "generated_at": "2026-12-03T09:39:55.979503+00:00"
   }
 }

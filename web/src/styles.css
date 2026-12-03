@@ -290,3 +290,59 @@
     text-decoration-color: var(--color-cyan);
   }
 }
+
+.marquee-track {
+  animation-name: marquee;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-duration: 42s;
+  will-change: transform;
+}
+
+.group:hover > .marquee-track,
+.group:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.editorial-visual {
+  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.group:hover .editorial-visual {
+  transform: scale(1.045);
+}
+
+.menu-row {
+  transition: padding-left 260ms cubic-bezier(0.22, 1, 0.36, 1), color 200ms ease;
+}
+
+.group\/row:hover .menu-row {
+  padding-left: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none !important;
+    transform: none !important;
+  }
+  .editorial-visual,
+  .group:hover .editorial-visual {
+    transform: none !important;
+    transition: none !important;
+  }
+  .menu-row,
+  .group\/row:hover .menu-row {
+    padding-left: 0 !important;
+    transition: none !important;
+  }
+}
