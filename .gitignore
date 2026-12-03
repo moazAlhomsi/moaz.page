@@ -21,3 +21,11 @@ Thumbs.db
 *.log
 .env
 .env.*
+!.env.deploy.example
+
+# Deploy: Cloudflare backups and origin certificates
+.env.deploy
+deploy_backup/
+*.key
+*.csr
+origin.crt

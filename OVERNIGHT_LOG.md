@@ -411,6 +411,11 @@ to nothing, so a live deploy and live curl checks are impossible from here.
 
 ### What is needed to finish the deploy
 
+`DEPLOY.md` now carries the authoritative runbook (app, domains, proxied
+Cloudflare CNAMEs, ACM certificate, then Full (Strict)), with the credential
+table and the ordering that ACM requires. `scripts/live_deploy.sh` runs the same
+steps. The older notes below are kept for the record.
+
 1. Create a Cloudflare API token with `Zone:Read`, `Zone:Edit`, `DNS:Edit` for
    `moaz.page`, then export the zone before touching it:
 
@@ -494,6 +499,10 @@ Read: `seo-audit`, `webapp-testing`, `web-design-guidelines`, `impeccable`,
 ---
 
 ## 8. Known gaps and `[VERIFY: …]` items
+
+- `[VERIFY: live moaz.page]` — unchanged: no Heroku login, no Cloudflare token,
+  so no app, DNS record or certificate exists yet. The Heroku CLI is now
+  installed (`heroku 11.14.0` via npm).
 
 - `[VERIFY: test_analysis Heroku app name]` — not present in the repo; the
   stack command cannot be completed without it.
