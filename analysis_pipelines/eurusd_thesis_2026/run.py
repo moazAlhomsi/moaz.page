@@ -227,8 +227,9 @@ def build_panel() -> Build:
     us_tb = monthly(fred("BOPGSTB"))
     ea_exports = monthly(fred("XTEXVA01EZM667S"))
     ea_imports = monthly(fred("XTIMVA01EZM667S"))
-    src["BOP_DIFF"] = ("Euro-area minus US goods and services balance "
-                       "(FRED BOPGSTB, XTEXVA01EZM667S, XTIMVA01EZM667S), trillions of USD")
+    src["BOP_DIFF"] = ("Euro-area goods trade balance minus the US goods-and-services "
+                       "balance (FRED BOPGSTB, XTEXVA01EZM667S, XTIMVA01EZM667S), "
+                       "trillions of USD")
 
     idx = pd.period_range("1999-01", "2026-11", freq="M")
     f = pd.DataFrame(index=idx)
@@ -655,10 +656,9 @@ def run_thesis_replication(raw: pd.DataFrame) -> dict:
                      f"{by_name['XGBoost ARDL']['direction_thesis']:.1f}% "
                      f"(published 0.016 and 65%)."),
         "caveats": [
-            ("The published ARDL RMSE of 0.010 is not reproduced: the re-estimated model "
-             f"fits R2 {ardl.rsquared:.3f} on {int(ardl.nobs)} months and its holdout RMSE is "
-             f"{by_name['ARDL']['rmse']:.4f}. The published series is smoother than FRED "
-             f"monthly EURUSD: its random-walk RMSE is 0.013 against "
+            ("The thesis reports R2 0.49 and a holdout RMSE of 0.010; the re-run gives "
+             f"{ardl.rsquared:.3f} and {by_name['ARDL']['rmse']:.4f}. The published series is "
+             "smoother than FRED monthly EURUSD: its random-walk RMSE is 0.013 against "
              f"{by_name['Random walk']['rmse']:.4f} here, so the magnitude comparison does not "
              "carry over. The directional result does."),
             ("The thesis reports 212 ARDL observations (215 for the fundamental and random "
@@ -668,10 +668,10 @@ def run_thesis_replication(raw: pd.DataFrame) -> dict:
              "reproduction, not a real-time forecast. Shifting the explanatory block one month "
              f"drops ARDL direction to {lagged_sensitivity['ardl_direction']:.1f}% and XGBoost "
              f"to {lagged_sensitivity['xgboost_direction']:.1f}%."),
-            ("BOP is the euro-area goods and services balance minus the US balance, the "
-             "closest public monthly series; EUROFX is the legacy CFTC non-commercial "
-             "net/open-interest series (the TFF report starts in 2006). The thesis's exact "
-             "vintages are not published."),
+            ("The BOP leg is the euro-area goods trade balance (exports minus imports) minus "
+             "the US goods-and-services balance, the closest public monthly pair; EUROFX is "
+             "the legacy CFTC non-commercial net/open-interest series (the TFF report starts "
+             "in 2006). The thesis's exact series and vintages are not published."),
             ("XGBoost uses the thesis's stated eta 0.05, 19 trees and max depth 1, not the "
              "300-trial tuned model used for the 2022-2026 extension."),
         ],
@@ -710,8 +710,6 @@ def main() -> int:
     ardl_actual = test["eurusd"].reindex(ardl_level.index)
 
     # ---- fundamental model (levels, thesis Table 6.1) ---------------------
-    Xf = f[feats].copy()
-    Xf["eurusd"] = f["eurusd"]
     frame_f = pd.concat([f["eurusd"], f[feats]], axis=1).dropna()
     fund = ols_fit(frame_f.loc[:TRAIN_END, feats], frame_f.loc[:TRAIN_END, "eurusd"])
     fund_pred = fund.predict(sm.add_constant(frame_f.loc[TEST_START:TEST_END, feats],
@@ -775,13 +773,14 @@ def main() -> int:
             if len(tr_X) < 60:
                 continue
             fit = ols_fit(tr_X, tr_y)
-            # build the feature row for the origin, then roll forward
-            row = {}
+            # build the feature row for the origin, then roll forward. If the
+            # monthly regressors stop before the origin, skip it rather than
+            # forecasting from a stale row.
             hist = f.loc[:origin].copy()
             ok = True
             for step in range(1, h + 1):
                 Xstep, _, _ = design_ardl(hist, feats)
-                if len(Xstep) == 0:
+                if len(Xstep) == 0 or Xstep.index[-1] != hist.index[-1]:
                     ok = False
                     break
                 last = Xstep.iloc[[-1]]
@@ -863,9 +862,9 @@ def main() -> int:
 
     # ---- regime stress ----------------------------------------------------
     regimes = {
-        "2022-11..2023-12 inflation shock": ("2022-11", "2023-12"),
-        "2024-01..2024-12 dollar squeeze": ("2024-01", "2024-12"),
-        "2025-01..2026-11 late cycle": ("2025-01", "2026-11"),
+        "inflation shock": ("2022-11", "2023-12"),
+        "dollar squeeze": ("2024-01", "2024-12"),
+        "late cycle": ("2025-01", "2026-11"),
     }
     regime_rows = []
     for label, (lo, hi) in regimes.items():
@@ -873,7 +872,7 @@ def main() -> int:
         if len(sel) < 4:
             continue
         aa = test["eurusd"].reindex(sel).to_numpy()
-        row = {"regime": label, "n": int(len(sel))}
+        row = {"regime": f"{label} · {sel[0]}..{sel[-1]}", "n": int(len(sel))}
         for name, series in [("ARDL", ardl_level), ("XGBoost", xgb_pred_level),
                              ("Random walk", rw_pred)]:
             pp = series.reindex(sel).to_numpy()
@@ -955,6 +954,12 @@ def main() -> int:
             "eurusd": [{"period": str(i), "value": float(v)} for i, v in f["eurusd"].dropna().items()],
         },
         "fixed_split": {
+            "common_window": {
+                "start": str(common[0] + 1), "end": str(common[-1]),
+                "months": int(len(common) - 1),
+                "panel_start": str(TEST_START), "panel_end": str(TEST_END),
+                "panel_months": int(len(test)),
+            },
             "table": table,
             "actual": [{"period": str(i), "value": float(v)} for i, v in test["eurusd"].items()],
             "forecasts": {
@@ -983,7 +988,8 @@ def main() -> int:
             ("The primary block is thesis_replication: the 2020 thesis re-run on its own "
              "24-month holdout (2018-08 to 2020-07), with the thesis ARDL order, the thesis "
              "0/1 direction rule and the thesis XGBoost (eta 0.05, 19 depth-1 trees)."),
-            ("The secondary window runs 2022-11 through 2026-11: 49 monthly observations. "
+            ("The secondary window runs 2022-11 through 2026-11: 49 monthly observations in "
+             "the panel, of which 44 are evaluated with every regressor (2023-01 to 2026-08). "
              "It asks a different question (does the edge survive six years later), not a "
              "replication of the thesis."),
             "DM uses squared-error loss with the Harvey-Leybourne-Newbold correction.",

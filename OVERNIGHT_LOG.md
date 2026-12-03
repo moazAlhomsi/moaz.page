@@ -576,8 +576,8 @@ had also weakened the extension:
   The European leg now comes from the ECB Data Portal
   (`FM.M.U2.EUR.DS.EI.DJES50I.HSTA`), monthly from 1999-01.
 - `BOP_DIFF` had been dropped. It is back for the replication: euro-area goods and
-  services balance minus the US balance (FRED `XTEXVA01EZM667S`, `XTIMVA01EZM667S`
-  in US dollars; `BOPGSTB` in millions). Both legs are converted to dollars before
+  trade balance minus the US goods-and-services balance (FRED `XTEXVA01EZM667S`,
+  `XTIMVA01EZM667S` in US dollars; `BOPGSTB` in millions). Both legs are converted to dollars before
   the difference, then to trillions. The first pass of this section used FRED codes
   ending `EEM667S`, which are Estonia, not the euro area; the artifact, page and
   commit were regenerated with `EZM667S`. The euro-area series ends 2023-04, so the
@@ -599,7 +599,7 @@ What carries over: the directional edge (75.0% against 81%, PT p 0.032) and the
 XGBoost row (0.0163/66.7 against 0.016/65). The thesis's 0/1 rule makes the walk
 score the share of down months, which is why the walk's 62.5% is not a coin flip.
 What does not: the ARDL RMSE of 0.010. The re-estimated ARDL has R2 0.361 on 219
-months; the published random-walk RMSE of 0.013 is lower than FRED monthly EURUSD
+months (the thesis reports 0.49); the published random-walk RMSE of 0.013 is lower than FRED monthly EURUSD
 allows (0.0186 here), so the published series is smoother than the public one and
 its magnitude comparison cannot be reproduced.
 
@@ -607,8 +607,9 @@ The gain is ex-post, not real-time: the thesis uses month-t regressors to explai
 month-t FX. Shifting the explanatory block one month drops ARDL direction to 50.0%
 and XGBoost to 41.7%, so the page states this next to the table.
 
-The 2022-2026 extension was re-estimated on the full panel (286 training months,
-49 test months, common window 44): random walk 0.02234, ARDL 0.02238 / 50.0%,
+The 2022-2026 extension was re-estimated on the full panel (286 training months).
+The test window is 49 months, but the monthly regressors run out in 2026-08, so the
+comparison uses the 44 months every model covers (2023-01 to 2026-08): random walk 0.02234, ARDL 0.02238 / 50.0%,
 XGBoost 0.02251 / 50.0%, fundamental 0.15045 / 54.5%. Diebold-Mariano against the
 walk: ARDL p 0.965, XGBoost p 0.703. Six years later the edge does not survive on
 this window. The extension is now the secondary block, because it answers a

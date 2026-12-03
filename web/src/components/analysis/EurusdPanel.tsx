@@ -229,7 +229,10 @@ export default function EurusdPanel() {
             </ResponsiveContainer>
           </div>
           <DataNote>
-            Source: FRED DEXUSEU monthly mean. Test months: {data.methodology.split.test_months}.
+            Source: FRED DEXUSEU monthly mean.{" "}
+            {data.fixed_split.common_window
+              ? `Evaluated on ${data.fixed_split.common_window.months} common months (${data.fixed_split.common_window.start} to ${data.fixed_split.common_window.end}) of the ${data.fixed_split.common_window.panel_months}-month panel.`
+              : `Test months: ${data.methodology.split.test_months}.`}{" "}
             Explanatory series are lagged one month for publication delay. The fundamental
             benchmark is in the table only; its level error would flatten the axis. Diebold-Mariano
             against the walk: ARDL p{" "}
@@ -469,7 +472,10 @@ export default function EurusdPanel() {
           <DataNote>
             Thesis: 212 ARDL months (215 for the fundamental and walk) and a 24-month holdout.
             Re-run: {rep.n_train} training months on the same holdout. Extension: {data.methodology.split.test[0]} to{" "}
-            {data.methodology.split.test[1]}, {data.methodology.split.test_months} months.
+            {data.methodology.split.test[1]}; {data.methodology.split.test_months} monthly
+            observations, {data.fixed_split.common_window?.months ?? "—"} evaluated with every
+            regressor ({data.fixed_split.common_window?.start} to{" "}
+            {data.fixed_split.common_window?.end}).
           </DataNote>
         </ChartFrame>
       </div>

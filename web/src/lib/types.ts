@@ -76,6 +76,14 @@ export type EurusdArtifact = {
   };
   series: { eurusd: SeriesPoint[] };
   fixed_split: {
+    common_window?: {
+      start: string;
+      end: string;
+      months: number;
+      panel_start: string;
+      panel_end: string;
+      panel_months: number;
+    };
     table: FixedSplitRow[];
     actual: SeriesPoint[];
     forecasts: Record<"ardl" | "fundamental" | "xgboost" | "random_walk", SeriesPoint[]>;

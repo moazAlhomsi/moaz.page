@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1.0",
-  "generated_at": "2026-12-03T07:32:22.254812+00:00",
+  "generated_at": "2026-12-03T07:48:05.780394+00:00",
   "environment": {
     "python": "3.14.3",
     "platform": "Windows-11-10.0.26300-SP0",
@@ -38,7 +38,7 @@
       "IND_DIFF": "S&P 500 vs EURO STOXX 50 (ECB DJES50I), monthly log return",
       "EUROFX": "CFTC Commitments of Traders, Euro FX non-commercial net / open interest",
       "EPU_DIFF": "US EPU (policyuncertainty.com) minus equal-weighted EA aggregate of Germany, France, Italy, Spain",
-      "BOP_DIFF": "Euro-area minus US goods and services balance (FRED BOPGSTB, XTEXVA01EZM667S, XTIMVA01EZM667S), trillions of USD"
+      "BOP_DIFF": "Euro-area goods trade balance minus the US goods-and-services balance (FRED BOPGSTB, XTEXVA01EZM667S, XTIMVA01EZM667S), trillions of USD"
     },
     "dropped_features": [],
     "publication_lag": "explanatory block shifted one month (t-1 information for a t+1 forecast)",
@@ -1397,6 +1397,14 @@
     ]
   },
   "fixed_split": {
+    "common_window": {
+      "start": "2023-01",
+      "end": "2026-08",
+      "months": 44,
+      "panel_start": "2022-11",
+      "panel_end": "2026-11",
+      "panel_months": 49
+    },
     "table": [
       {
         "model": "Random walk",
@@ -2540,7 +2548,7 @@
       },
       "cv_mae": 0.02461461677774248,
       "trials": 300,
-      "tune_seconds": 462.4,
+      "tune_seconds": 457.02,
       "conformal_q90": 0.035249993747919955,
       "shap": [
         {
@@ -3279,25 +3287,25 @@
   "recursive": {
     "summary": {
       "1": {
-        "n": 49,
-        "rmse": 0.02451341526850797,
-        "mae": 0.020972440177783647,
-        "mase": 0.8556625892101154,
-        "direction_accuracy": 50.0,
+        "n": 47,
+        "rmse": 0.0246603331427677,
+        "mae": 0.021000929709785596,
+        "mase": 0.8568249444969359,
+        "direction_accuracy": 47.82608695652174,
         "dm_vs_rw": {
-          "stat": 1.034026602641823,
-          "p": 0.3063054669728087
+          "stat": 1.1227852205472562,
+          "p": 0.26735490613798607
         }
       },
       "2": {
-        "n": 48,
-        "rmse": 0.035130955240068616,
-        "mae": 0.02790936429119904,
-        "mase": 1.1386848030165384,
-        "direction_accuracy": 44.680851063829785,
+        "n": 47,
+        "rmse": 0.03500516554659772,
+        "mae": 0.02763922582183145,
+        "mase": 1.1276633205288122,
+        "direction_accuracy": 43.47826086956522,
         "dm_vs_rw": {
-          "stat": 0.9183661306358869,
-          "p": 0.36311629653700295
+          "stat": 1.0321160034318677,
+          "p": 0.3074139367455271
         }
       },
       "3": {
@@ -3783,26 +3791,6 @@
           "p50": 1.1613968736061857,
           "p75": 1.1779827772229714,
           "p95": 1.2095557149109797
-        },
-        {
-          "target": "2026-10",
-          "forecast": 1.1322529361757379,
-          "actual": 1.1163,
-          "p05": 1.08110446480336,
-          "p25": 1.1133866922113944,
-          "p50": 1.1341968736061858,
-          "p75": 1.1507827772229717,
-          "p95": 1.1823557149109798
-        },
-        {
-          "target": "2026-11",
-          "forecast": 1.1140529361757379,
-          "actual": 1.0894,
-          "p05": 1.06290446480336,
-          "p25": 1.0951866922113944,
-          "p50": 1.1159968736061858,
-          "p75": 1.1325827772229715,
-          "p95": 1.1641557149109798
         }
       ],
       "2": [
@@ -4275,16 +4263,6 @@
           "p50": 1.1516287301148207,
           "p75": 1.1814064472430423,
           "p95": 1.2204791115150406
-        },
-        {
-          "target": "2026-11",
-          "forecast": 1.1300058723514756,
-          "actual": 1.0894,
-          "p05": 1.0579446183301109,
-          "p25": 1.1086766073154724,
-          "p50": 1.1320616987883474,
-          "p75": 1.161839415916569,
-          "p95": 1.2009120801885673
         }
       ],
       "3": [
@@ -5138,22 +5116,6 @@
         "error": -0.024952936175737683
       },
       {
-        "h": 1,
-        "origin": "2026-09",
-        "target": "2026-10",
-        "forecast": 1.1322529361757379,
-        "actual": 1.1163,
-        "error": -0.015952936175737786
-      },
-      {
-        "h": 1,
-        "origin": "2026-10",
-        "target": "2026-11",
-        "forecast": 1.1140529361757379,
-        "actual": 1.0894,
-        "error": -0.02465293617573794
-      },
-      {
         "h": 2,
         "origin": "2022-10",
         "target": "2022-12",
@@ -5528,14 +5490,6 @@
         "forecast": 1.149572903677949,
         "actual": 1.1163,
         "error": -0.033272903677948884
-      },
-      {
-        "h": 2,
-        "origin": "2026-09",
-        "target": "2026-11",
-        "forecast": 1.1300058723514756,
-        "actual": 1.0894,
-        "error": -0.040605872351475725
       },
       {
         "h": 3,
@@ -6199,7 +6153,7 @@
   ],
   "regimes": [
     {
-      "regime": "2022-11..2023-12 inflation shock",
+      "regime": "inflation shock \u00b7 2022-12..2023-12",
       "n": 13,
       "ARDL": {
         "rmse": 0.025385310661752914,
@@ -6215,7 +6169,7 @@
       }
     },
     {
-      "regime": "2024-01..2024-12 dollar squeeze",
+      "regime": "dollar squeeze \u00b7 2024-01..2024-12",
       "n": 12,
       "ARDL": {
         "rmse": 0.018370807252959205,
@@ -6231,7 +6185,7 @@
       }
     },
     {
-      "regime": "2025-01..2026-11 late cycle",
+      "regime": "late cycle \u00b7 2025-01..2026-08",
       "n": 20,
       "ARDL": {
         "rmse": 0.022781870790108728,
@@ -6760,16 +6714,16 @@
     },
     "headline": "ARDL direction 75.0% vs walk 62.5% (PT p 0.032; published 81% vs 45%); ARDL-XGBoost RMSE 0.0163 and direction 66.7% (published 0.016 and 65%).",
     "caveats": [
-      "The published ARDL RMSE of 0.010 is not reproduced: the re-estimated model fits R2 0.361 on 219 months and its holdout RMSE is 0.0225. The published series is smoother than FRED monthly EURUSD: its random-walk RMSE is 0.013 against 0.0186 here, so the magnitude comparison does not carry over. The directional result does.",
+      "The thesis reports R2 0.49 and a holdout RMSE of 0.010; the re-run gives 0.361 and 0.0225. The published series is smoother than FRED monthly EURUSD: its random-walk RMSE is 0.013 against 0.0186 here, so the magnitude comparison does not carry over. The directional result does.",
       "The thesis reports 212 ARDL observations (215 for the fundamental and random walk); the public series here give 219 ARDL months. The window is the one plotted in Figures 6.1-6.7 (2018-08 to 2020-07).",
       "The regressors are contemporaneous, as in the thesis, so this is an ex-post reproduction, not a real-time forecast. Shifting the explanatory block one month drops ARDL direction to 50.0% and XGBoost to 41.7%.",
-      "BOP is the euro-area goods and services balance minus the US balance, the closest public monthly series; EUROFX is the legacy CFTC non-commercial net/open-interest series (the TFF report starts in 2006). The thesis's exact vintages are not published.",
+      "The BOP leg is the euro-area goods trade balance (exports minus imports) minus the US goods-and-services balance, the closest public monthly pair; EUROFX is the legacy CFTC non-commercial net/open-interest series (the TFF report starts in 2006). The thesis's exact series and vintages are not published.",
       "XGBoost uses the thesis's stated eta 0.05, 19 trees and max depth 1, not the 300-trial tuned model used for the 2022-2026 extension."
     ]
   },
   "notes": [
     "The primary block is thesis_replication: the 2020 thesis re-run on its own 24-month holdout (2018-08 to 2020-07), with the thesis ARDL order, the thesis 0/1 direction rule and the thesis XGBoost (eta 0.05, 19 depth-1 trees).",
-    "The secondary window runs 2022-11 through 2026-11: 49 monthly observations. It asks a different question (does the edge survive six years later), not a replication of the thesis.",
+    "The secondary window runs 2022-11 through 2026-11: 49 monthly observations in the panel, of which 44 are evaluated with every regressor (2023-01 to 2026-08). It asks a different question (does the edge survive six years later), not a replication of the thesis.",
     "DM uses squared-error loss with the Harvey-Leybourne-Newbold correction.",
     "PT is Pesaran-Timmermann (1992); a positive statistic means the model beats a coin flip."
   ]

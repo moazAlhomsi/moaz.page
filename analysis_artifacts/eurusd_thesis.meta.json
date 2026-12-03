@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1.0",
-  "generated_at": "2026-12-03T07:32:22.254812+00:00",
+  "generated_at": "2026-12-03T07:48:05.780394+00:00",
   "environment": {
     "python": "3.14.3",
     "platform": "Windows-11-10.0.26300-SP0",
@@ -38,7 +38,7 @@
       "IND_DIFF": "S&P 500 vs EURO STOXX 50 (ECB DJES50I), monthly log return",
       "EUROFX": "CFTC Commitments of Traders, Euro FX non-commercial net / open interest",
       "EPU_DIFF": "US EPU (policyuncertainty.com) minus equal-weighted EA aggregate of Germany, France, Italy, Spain",
-      "BOP_DIFF": "Euro-area minus US goods and services balance (FRED BOPGSTB, XTEXVA01EZM667S, XTIMVA01EZM667S), trillions of USD"
+      "BOP_DIFF": "Euro-area goods trade balance minus the US goods-and-services balance (FRED BOPGSTB, XTEXVA01EZM667S, XTIMVA01EZM667S), trillions of USD"
     },
     "dropped_features": [],
     "publication_lag": "explanatory block shifted one month (t-1 information for a t+1 forecast)",
