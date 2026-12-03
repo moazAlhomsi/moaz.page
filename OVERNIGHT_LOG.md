@@ -564,7 +564,7 @@ the pipeline code. The following were fixed and the affected pipelines rerun:
 
 ---
 
-## 11. Thesis replication — the 2020 holdout, re-run (2026-12-03)
+## 11. Thesis replication - the 2020 holdout, re-run (2026-12-03)
 
 The EUR/USD page jumped from the transcribed 2020 table straight to a 2022-2026
 extension; it never ran the thesis's own 24-month holdout. Re-reading
@@ -575,40 +575,53 @@ had also weakened the extension:
   in 2007-04. The extension's ARDL trained on 185 months, not the thesis's 212.
   The European leg now comes from the ECB Data Portal
   (`FM.M.U2.EUR.DS.EI.DJES50I.HSTA`), monthly from 1999-01.
-- `BOP_DIFF` had been dropped. It is back: euro-area goods and services balance
-  minus the US balance (FRED `XTEXVA01EEM667S`, `XTIMVA01EEM667S`, `BOPGSTB`), in
-  trillions. The euro-area series are in thousands, not millions as their titles
-  say; dividing by 1,000 before differencing fixes the scale.
+- `BOP_DIFF` had been dropped. It is back for the replication: euro-area goods and
+  services balance minus the US balance (FRED `XTEXVA01EZM667S`, `XTIMVA01EZM667S`
+  in US dollars; `BOPGSTB` in millions). Both legs are converted to dollars before
+  the difference, then to trillions. The first pass of this section used FRED codes
+  ending `EEM667S`, which are Estonia, not the euro area; the artifact, page and
+  commit were regenerated with `EZM667S`. The euro-area series ends 2023-04, so the
+  2022-2026 extension omits BOP and says so.
 
 The replication runs the thesis procedure, not a tuned variant: ARDL(4,4,0,2,2,2)
 on first differences, train 2000-05..2018-07 (219 months), holdout 2018-08..2020-07
 (24 months), the thesis 0/1 direction rule, and XGBoost at eta 0.05, 19 trees, depth 1.
 
-| Model | Re-run RMSE | Thesis RMSE | Re-run dir. | Thesis dir. |
-|---|---:|---:|---:|---:|
-| ARDL | 0.0238 | 0.010 | 79.2% | 81% |
-| Fundamental | 0.0998 | 0.089 | 50.0% | 43% |
-| Random walk | 0.0186 | 0.013 | 62.5% | 45% |
-| XGBoost ARDL | 0.0163 | 0.016 | 66.7% | 65% |
-| XGBoost Fundamental | 0.0828 | 0.035 | 37.5% | 61% |
+| Model | Re-run RMSE | Thesis RMSE | Re-run dir. | Thesis dir. | PT p |
+|---|---:|---:|---:|---:|---:|
+| ARDL | 0.0225 | 0.010 | 75.0% | 81% | 0.032 |
+| Fundamental | 0.1392 | 0.089 | 37.5% | 43% | 1.000 |
+| Random walk | 0.0186 | 0.013 | 62.5% | 45% | n/a |
+| XGBoost ARDL | 0.0163 | 0.016 | 66.7% | 65% | 0.083 |
+| XGBoost Fundamental | 0.0891 | 0.035 | 37.5% | 61% | 1.000 |
 
-What carries over: the directional edge (79.2% against 81%) and the XGBoost row
-(0.0163/66.7 against 0.016/65). What does not: the ARDL RMSE of 0.010. The
-re-estimated ARDL has R² 0.357 on 219 months; the published random-walk RMSE of
-0.013 is lower than FRED monthly EURUSD allows (0.0186 here), so the published
-series is smoother than the public one and its magnitude comparison cannot be
-reproduced. The page states this next to the table.
+What carries over: the directional edge (75.0% against 81%, PT p 0.032) and the
+XGBoost row (0.0163/66.7 against 0.016/65). The thesis's 0/1 rule makes the walk
+score the share of down months, which is why the walk's 62.5% is not a coin flip.
+What does not: the ARDL RMSE of 0.010. The re-estimated ARDL has R2 0.361 on 219
+months; the published random-walk RMSE of 0.013 is lower than FRED monthly EURUSD
+allows (0.0186 here), so the published series is smoother than the public one and
+its magnitude comparison cannot be reproduced.
 
-The 2022-2026 extension was re-estimated on the full panel (286 training months):
-ARDL 0.0229 / 43.2%, random walk 0.0223, XGBoost 0.0229 / 45.5%; DM p = 0.6481 for
-ARDL. It still does not beat the walk on squared error. It is now the secondary
-block, because it answers a different question.
+The gain is ex-post, not real-time: the thesis uses month-t regressors to explain
+month-t FX. Shifting the explanatory block one month drops ARDL direction to 50.0%
+and XGBoost to 41.7%, so the page states this next to the table.
+
+The 2022-2026 extension was re-estimated on the full panel (286 training months,
+49 test months, common window 44): random walk 0.02234, ARDL 0.02238 / 50.0%,
+XGBoost 0.02251 / 50.0%, fundamental 0.15045 / 54.5%. Diebold-Mariano against the
+walk: ARDL p 0.965, XGBoost p 0.703. Six years later the edge does not survive on
+this window. The extension is now the secondary block, because it answers a
+different question.
 
 Site changes: `/analysis` leads with the replication (hero stats, 24-month chart,
-published-vs-re-run table), then the extension. `/` shows "79% vs 63%" with the
-published 81/45. The stale "near-constant XGBoost offset / every other feature is
-zero" notes were removed; the tuned model now splits on 14 features.
+published-vs-re-run table with PT p), then the extension. `/` shows "75% vs 63%"
+with the published 81/45. The stale "near-constant XGBoost offset / every other
+feature is zero" notes were removed; the tuned model splits on 14 features. The
+method notes now disclose the BOP and EUROFX proxies, the lagged sensitivity and
+the extension's BOP omission.
 
-Checks: pipeline exit 0 (426 s); `tsc -b --noEmit` exit 0; `npm run build` exit 0;
-`DJANGO_DEBUG=1 python server/manage.py test portfolio` 9 tests OK; `/analysis`
-loads with no console errors; `/` renders the new card.
+Checks: pipeline exit 0 (twice, after the BOP correction: 468 s and 452 s);
+`tsc -b --noEmit` exit 0; `npm run build` exit 0; `DJANGO_DEBUG=1 python
+server/manage.py test portfolio` 9 tests OK; `/analysis` loads with no console
+errors; `/` renders the new card.

@@ -6,7 +6,7 @@ cached under analysis_pipelines/data, and never hand-edited.
 
 Split (fixed):
     train  : first common month .. 2022-10
-    test   : 2022-11 .. 2026-11   (48 months)
+    test   : 2022-11 .. 2026-11   (49 months)
 
 Run:
     .venv/Scripts/python.exe analysis_pipelines/eurusd_thesis_2026/run.py
@@ -221,15 +221,14 @@ def build_panel() -> Build:
         dropped.append("EPU_DIFF (no euro-area columns in the EPU workbook)")
 
     # Balance-of-payments leg: goods and services balance, euro area minus the
-    # United States, in trillions. FRED's euro-area export/import series are in
-    # thousands of euro (the title says million), so divide by 1,000 first; the
-    # US BOPGSTB is already millions. The thesis used the same EA-minus-US sign.
+    # United States, in trillions. The OECD series are in US dollars and the US
+    # BOPGSTB is in millions, so both legs are converted to dollars before the
+    # difference. Coverage stops in 2023-04; the extension therefore omits it.
     us_tb = monthly(fred("BOPGSTB"))
-    ea_exports = monthly(fred("XTEXVA01EEM667S"))
-    ea_imports = monthly(fred("XTIMVA01EEM667S"))
-    ea_net = (ea_exports - ea_imports) / 1000.0
+    ea_exports = monthly(fred("XTEXVA01EZM667S"))
+    ea_imports = monthly(fred("XTIMVA01EZM667S"))
     src["BOP_DIFF"] = ("Euro-area minus US goods and services balance "
-                       "(FRED BOPGSTB, XTEXVA01EEM667S, XTIMVA01EEM667S), trillions")
+                       "(FRED BOPGSTB, XTEXVA01EZM667S, XTIMVA01EZM667S), trillions of USD")
 
     idx = pd.period_range("1999-01", "2026-11", freq="M")
     f = pd.DataFrame(index=idx)
@@ -245,7 +244,8 @@ def build_panel() -> Build:
         f["epu_us"] = us_epu.reindex(idx)
         f["epu_ea"] = ea_epu.reindex(idx)
         f["epu_diff"] = f["epu_us"] - f["epu_ea"]
-    f["bop_diff"] = (ea_net.reindex(idx) - us_tb.reindex(idx)) / 1e6
+    f["bop_diff"] = ((ea_exports - ea_imports).reindex(idx)
+                     - us_tb.reindex(idx) * 1e6) / 1e12
 
     # Publication lag: a month's macro value is not known at that month's end
     # for every series. Shift each explanatory block by one month so the
@@ -368,7 +368,7 @@ def design_ardl(f: pd.DataFrame, cols: list[str]) -> tuple[pd.DataFrame, pd.Seri
     if "ind_diff" in f.columns:
         X["d_ind_diff_l0"] = d["ind_diff"]
     for c in ["eurofx", "epu_diff", "bop_diff"]:
-        if c in f.columns:
+        if c in cols and c in f.columns:
             for lag in range(0, 3):
                 X[f"d_{c}_l{lag}"] = d[c].shift(lag)
     y = d["eurusd"]
@@ -384,13 +384,13 @@ def ols_fit(X: pd.DataFrame, y: pd.Series):
 # --------------------------------------------------------------------------
 # XGBoost
 # --------------------------------------------------------------------------
-def xgb_features(f: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
+def xgb_features(f: pd.DataFrame, feats: list[str]) -> tuple[pd.DataFrame, pd.Series]:
     d = f.diff()
     X = pd.DataFrame(index=f.index)
     for lag in range(1, 5):
         X[f"eurusd_d_l{lag}"] = d["eurusd"].shift(lag)
     for c in ["m2_diff", "ind_diff", "eurofx", "epu_diff", "bop_diff"]:
-        if c in f.columns:
+        if c in feats and c in f.columns:
             X[f"{c}_d"] = d[c]
             X[f"{c}_d_l1"] = d[c].shift(1)
     y = d["eurusd"].shift(-1)
@@ -407,13 +407,13 @@ def purged_splits(n: int, k: int = 5, embargo: int = 1):
         yield train_idx, np.arange(lo, hi)
 
 
-def run_xgb(f: pd.DataFrame, train_end: pd.Period) -> dict:
+def run_xgb(f: pd.DataFrame, train_end: pd.Period, feats: list[str]) -> dict:
     import optuna
     import xgboost as xgb
     from sklearn.metrics import mean_absolute_error
 
     optuna.logging.set_verbosity(optuna.logging.WARNING)
-    X, y = xgb_features(f)
+    X, y = xgb_features(f, feats)
     # At feature month t the target is the t -> t+1 change, so the last
     # training row must stay strictly before the cutoff.
     train_mask = X.index < train_end
@@ -533,6 +533,11 @@ def _replication_row(name: str, actual: np.ndarray, pred: np.ndarray,
     if pub:
         row["delta_rmse"] = row["rmse"] - pub["rmse"]
         row["delta_direction"] = row["direction_thesis"] - pub["direction"]
+    if name == "Random walk":
+        row["pt_direction"] = {"stat": None, "p": None}
+    else:
+        pt_stat, pt_p = pesaran_timmermann(a_ch, p_ch)
+        row["pt_direction"] = {"stat": pt_stat, "p": pt_p}
     if outlier:
         row["note"] = outlier
     return row
@@ -599,6 +604,27 @@ def run_thesis_replication(raw: pd.DataFrame) -> dict:
     ]
     by_name = {r["model"]: r for r in rows}
 
+    # Real-time sensitivity: the thesis uses month-t regressors to explain month-t
+    # FX. Shift the explanatory block one month and the same models lose most of
+    # the directional edge; the page reports both.
+    lagged = raw.copy()
+    lagged[feats] = lagged[feats].shift(1)
+    X_lag, y_lag, _ = design_ardl(lagged, feats)
+    frame_lag = pd.concat([y_lag.rename("y"), X_lag], axis=1).dropna()
+    tr_lag = frame_lag.loc[:THESIS_TRAIN_END]
+    te_lag = frame_lag.loc[THESIS_TEST[0]:THESIS_TEST[-1]]
+    prev_lag = lagged["eurusd"].shift(1).reindex(te_lag.index)
+    act_lag = lagged["eurusd"].reindex(te_lag.index)
+    ardl_lag = ols_fit(tr_lag.drop(columns="y"), tr_lag["y"])
+    ch_lag = ardl_lag.predict(sm.add_constant(te_lag.drop(columns="y"), has_constant="add"))
+    xgb_ch_lag, _ = _fit_predict(tr_lag.drop(columns="y"), tr_lag["y"],
+                                 te_lag.drop(columns="y"))
+    lagged_sensitivity = {
+        "ardl_direction": thesis_direction(act_lag - prev_lag, ch_lag),
+        "xgboost_direction": thesis_direction(act_lag - prev_lag, xgb_ch_lag),
+        "n": int(len(te_lag)),
+    }
+
     return {
         "source": "Ahmed & Alhomsi (2020), JIBS, DiVA 1514757, Tables 6.1-6.7",
         "train": [str(train.index.min()), str(train.index.max())],
@@ -621,10 +647,11 @@ def run_thesis_replication(raw: pd.DataFrame) -> dict:
         "ardl_fit": {"n": int(ardl.nobs), "r2": float(ardl.rsquared),
                      "aic": float(ardl.aic)},
         "fundamental_fit": {"n": int(fund.nobs), "r2": float(fund.rsquared)},
+        "lagged": lagged_sensitivity,
         "headline": (f"ARDL direction {by_name['ARDL']['direction_thesis']:.1f}% "
                      f"vs walk {by_name['Random walk']['direction_thesis']:.1f}% "
-                     f"(published 81% vs 45%); ARDL-XGBoost RMSE "
-                     f"{by_name['XGBoost ARDL']['rmse']:.4f} and direction "
+                     f"(PT p {by_name['ARDL']['pt_direction']['p']:.3f}; published 81% vs 45%); "
+                     f"ARDL-XGBoost RMSE {by_name['XGBoost ARDL']['rmse']:.4f} and direction "
                      f"{by_name['XGBoost ARDL']['direction_thesis']:.1f}% "
                      f"(published 0.016 and 65%)."),
         "caveats": [
@@ -634,9 +661,17 @@ def run_thesis_replication(raw: pd.DataFrame) -> dict:
              f"monthly EURUSD: its random-walk RMSE is 0.013 against "
              f"{by_name['Random walk']['rmse']:.4f} here, so the magnitude comparison does not "
              "carry over. The directional result does."),
-            ("The thesis reports 215 training observations; the public series used here give "
-             f"{int(len(train))} months after the lags. The window is the one plotted in Figures "
-             "6.1-6.7 (2018-08 to 2020-07)."),
+            ("The thesis reports 212 ARDL observations (215 for the fundamental and random "
+             f"walk); the public series here give {int(len(train))} ARDL months. The window is "
+             "the one plotted in Figures 6.1-6.7 (2018-08 to 2020-07)."),
+            ("The regressors are contemporaneous, as in the thesis, so this is an ex-post "
+             "reproduction, not a real-time forecast. Shifting the explanatory block one month "
+             f"drops ARDL direction to {lagged_sensitivity['ardl_direction']:.1f}% and XGBoost "
+             f"to {lagged_sensitivity['xgboost_direction']:.1f}%."),
+            ("BOP is the euro-area goods and services balance minus the US balance, the "
+             "closest public monthly series; EUROFX is the legacy CFTC non-commercial "
+             "net/open-interest series (the TFF report starts in 2006). The thesis's exact "
+             "vintages are not published."),
             ("XGBoost uses the thesis's stated eta 0.05, 19 trees and max depth 1, not the "
              "300-trial tuned model used for the 2022-2026 extension."),
         ],
@@ -656,8 +691,12 @@ def main() -> int:
     test = f.loc[TEST_START:TEST_END]
     print(f"train n={len(train)} test n={len(test)}")
 
-    feats = [c for c in ["m2_diff", "ind_diff", "eurofx", "epu_diff", "bop_diff"] if c in f.columns]
-    X_ardl, y_ardl, d_frame = design_ardl(f, feats)
+    panel_feats = [c for c in ["m2_diff", "ind_diff", "eurofx", "epu_diff", "bop_diff"]
+                   if c in f.columns]
+    # The euro-area BOP series stops in 2023-04, before the 2022-11 start of the
+    # extension test, so the extension uses the five ongoing regressors.
+    feats = [c for c in panel_feats if c != "bop_diff"]
+    X_ardl, y_ardl, _ = design_ardl(f, feats)
 
     # ---- fixed-split ARDL (thesis specification, re-estimated) -------------
     Xtr_a = X_ardl.loc[:TRAIN_END]
@@ -685,7 +724,7 @@ def main() -> int:
 
     # ---- XGBoost ----------------------------------------------------------
     print("tuning xgboost on GPU ...")
-    xg = run_xgb(f, TRAIN_END)
+    xg = run_xgb(f, TRAIN_END, feats)
     xgb_pred_level = test["eurusd"].shift(1).reindex(xg["index"]) + xg["pred"]
 
     # ---- comparable evaluation window ------------------------------------
@@ -716,7 +755,7 @@ def main() -> int:
 
     table = [
         evaluate(rw_pred, "Random walk"),
-        evaluate(ardl_level, "ARDL(4,4,0,2,2,2)"),
+        evaluate(ardl_level, "ARDL(4,4,0,2,2)"),
         evaluate(fund_pred, "Fundamental (levels)"),
         evaluate(xgb_pred_level, "XGBoost GPU (10-seed)"),
     ]
@@ -897,12 +936,17 @@ def main() -> int:
             "split": {"train": [str(f.index.min()), str(TRAIN_END)],
                       "test": [str(TEST_START), str(TEST_END)],
                       "test_months": int(len(test))},
+            "extension_excludes": [
+                "BOP_DIFF: the euro-area monthly series ends 2023-04, before the "
+                "2022-11..2026-11 test"
+            ],
             "thesis_split": {"train": replication["train"], "test": replication["test"],
                              "test_months": replication["n_test"]},
             "features": build.sources,
             "dropped_features": build.dropped,
             "publication_lag": "explanatory block shifted one month (t-1 information for a t+1 forecast)",
-            "ardl_spec": "ARDL(4,4,0,2,2,2) on first differences, re-estimated on the extended sample",
+            "ardl_spec": ("ARDL(4,4,0,2,2) on first differences without BOP (the euro-area "
+                          "series ends 2023-04), re-estimated on the extended sample"),
             "bootstrap": f"{N_BOOT} fixed-block bootstrap residual paths, block length 6",
             "xgboost": {"trials": N_TRIALS, "seeds": len(SEEDS), "cv": "purged expanding-window, 5 folds, 1-month embargo",
                         "device": "cuda", "tree_method": "hist"},

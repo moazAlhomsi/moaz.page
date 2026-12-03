@@ -31,6 +31,7 @@ export type ThesisReplicationRow = {
   direction_sign: number;
   n: number;
   published: { rmse: number; direction: number } | null;
+  pt_direction: { stat: number | null; p: number | null };
   delta_rmse?: number;
   delta_direction?: number;
   note?: string;
@@ -56,6 +57,7 @@ export type ThesisReplication = {
   }[];
   ardl_fit: { n: number; r2: number; aic: number };
   fundamental_fit: { n: number; r2: number };
+  lagged: { ardl_direction: number; xgboost_direction: number; n: number };
   headline: string;
   caveats: string[];
 };
@@ -65,6 +67,7 @@ export type EurusdArtifact = {
   methodology: {
     split: { train: [string, string]; test: [string, string]; test_months: number };
     thesis_split?: { train: [string, string]; test: [string, string]; test_months: number };
+    extension_excludes?: string[];
     features: Record<string, string>;
     dropped_features: string[];
     ardl_spec: string;

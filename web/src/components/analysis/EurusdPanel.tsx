@@ -102,9 +102,10 @@ export default function EurusdPanel() {
             The thesis, re-run on its own 24 months.
           </h2>
           <p className="mt-3 text-[13.5px] leading-relaxed text-muted">
-            This is the literal replication: the same ARDL(4,4,0,2,2,2) on first differences, the
-            same holdout the thesis plots (2018-08 to 2020-07), the same 0/1 direction rule, and
-            XGBoost at eta 0.05 with 19 depth-1 trees. ARDL calls{" "}
+            This is the thesis's procedure on public data: the same ARDL(4,4,0,2,2,2) on first
+            differences, the same holdout it plots (2018-08 to 2020-07), the same 0/1 direction
+            rule, and XGBoost at eta 0.05 with 19 depth-1 trees. The two data substitutions are
+            listed in the method notes. ARDL calls{" "}
             {repArdl ? fmt.pct(repArdl.direction_thesis, 1) : "—"} of months against the walk's{" "}
             {repWalk ? fmt.pct(repWalk.direction_thesis, 1) : "—"} (thesis: 81% vs 45%). The
             table keeps the published RMSE next to the re-run; the note under it states the gap.
@@ -113,7 +114,11 @@ export default function EurusdPanel() {
 
         <div className="mt-6 grid grid-cols-2 gap-5 border-t border-hairline pt-5 md:grid-cols-4">
           <Stat label="Thesis holdout" value={`${rep.n_test} mo`} note={`${rep.test[0]} to ${rep.test[1]}`} />
-          <Stat label="ARDL direction" value={repArdl ? fmt.pct(repArdl.direction_thesis, 1) : "n/a"} note="thesis 81%" />
+          <Stat
+            label="ARDL direction"
+            value={repArdl ? fmt.pct(repArdl.direction_thesis, 1) : "n/a"}
+            note={`thesis 81% · PT p ${repArdl?.pt_direction.p != null ? fmt.num(repArdl.pt_direction.p, 3) : "n/a"}`}
+          />
           <Stat label="Walk direction" value={repWalk ? fmt.pct(repWalk.direction_thesis, 1) : "n/a"} note="same rule, thesis 45%" />
           <Stat label="ARDL-XGB RMSE" value={repXgb ? fmt.num(repXgb.rmse, 4) : "n/a"} note={repXgb ? `thesis 0.016 · ${fmt.pct(repXgb.direction_thesis, 0)} direction` : "thesis 0.016"} />
         </div>
@@ -159,6 +164,7 @@ export default function EurusdPanel() {
                 <th>RMSE</th>
                 <th>Thesis RMSE</th>
                 <th>Direction</th>
+                <th>PT p</th>
                 <th>Thesis dir.</th>
               </tr>
             </thead>
@@ -169,6 +175,7 @@ export default function EurusdPanel() {
                   <td>{fmt.num(r.rmse, 4)}</td>
                   <td className="dim">{r.published ? fmt.num(r.published.rmse, 3) : "—"}</td>
                   <td>{fmt.pct(r.direction_thesis, 1)}</td>
+                  <td>{r.pt_direction.p != null ? fmt.num(r.pt_direction.p, 3) : "n/a"}</td>
                   <td className="dim">{r.published ? `${r.published.direction}%` : "—"}</td>
                 </tr>
               ))}
@@ -177,7 +184,9 @@ export default function EurusdPanel() {
         </div>
         <DataNote>
           {rep.direction_rule}. The re-estimated ARDL fits R² {fmt.num(rep.ardl_fit.r2, 3)} on{" "}
-          {rep.ardl_fit.n} months. {rep.caveats[0]}
+          {rep.ardl_fit.n} months. {rep.caveats[0]} Contemporaneous regressors, as in the thesis:
+          lagging them one month drops ARDL direction to {fmt.pct(rep.lagged.ardl_direction, 1)} and
+          XGBoost to {fmt.pct(rep.lagged.xgboost_direction, 1)}.
         </DataNote>
       </ChartFrame>
 
@@ -199,7 +208,7 @@ export default function EurusdPanel() {
       {mode === "fixed" ? (
         <ChartFrame
           title="Extension path, 2022-11 to 2026-11"
-          caption="Three forecasts on the same extension window. The random walk is the flat grey line, and on this sample it wins on squared error."
+          caption="Three forecasts on the same extension window. The random walk is the flat grey line; the table below is the loss comparison."
           actions={
             <span className="font-mono text-[10px] text-dim">levels, monthly</span>
           }
@@ -222,7 +231,9 @@ export default function EurusdPanel() {
           <DataNote>
             Source: FRED DEXUSEU monthly mean. Test months: {data.methodology.split.test_months}.
             Explanatory series are lagged one month for publication delay. The fundamental
-            benchmark is in the table only; its level error would flatten the axis.
+            benchmark is in the table only; its level error would flatten the axis. Diebold-Mariano
+            against the walk: ARDL p{" "}
+            {fmt.num(data.fixed_split.table.find((r) => r.model.startsWith("ARDL"))?.dm_vs_rw.p ?? NaN, 3)}.
           </DataNote>
         </ChartFrame>
       ) : (
@@ -456,8 +467,8 @@ export default function EurusdPanel() {
             </table>
           </div>
           <DataNote>
-            Thesis: 215 training months and a 24-month holdout. Re-run: {rep.n_train} training
-            months on the same holdout. Extension: {data.methodology.split.test[0]} to{" "}
+            Thesis: 212 ARDL months (215 for the fundamental and walk) and a 24-month holdout.
+            Re-run: {rep.n_train} training months on the same holdout. Extension: {data.methodology.split.test[0]} to{" "}
             {data.methodology.split.test[1]}, {data.methodology.split.test_months} months.
           </DataNote>
         </ChartFrame>
@@ -500,6 +511,18 @@ export default function EurusdPanel() {
                 <span className="text-ink">Features.</span>{" "}
                 {Object.values(data.methodology.features).join("; ")}.
               </li>
+              {data.methodology.extension_excludes?.length ? (
+                <li>
+                  <span className="text-ink">Extension omits.</span>{" "}
+                  {data.methodology.extension_excludes.join("; ")}.
+                </li>
+              ) : null}
+              {rep.caveats.length > 1 && (
+                <li>
+                  <span className="text-ink">Replication caveats.</span>{" "}
+                  {rep.caveats.slice(1).join(" ")}
+                </li>
+              )}
               {data.methodology.dropped_features.length > 0 && (
                 <li>
                   <span className="text-ink">Dropped.</span>{" "}
