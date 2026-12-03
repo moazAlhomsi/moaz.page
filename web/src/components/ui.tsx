@@ -87,7 +87,7 @@ export function ChartFrame({
   actions?: ReactNode;
 }) {
   return (
-    <div className="panel p-4 md:p-5">
+    <div className="panel min-w-0 p-4 md:p-5">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-[15px] font-semibold tracking-tight">{title}</h3>

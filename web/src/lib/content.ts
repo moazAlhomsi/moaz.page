@@ -20,7 +20,7 @@ export const projects: Project[] = [
     name: "D-LabZ",
     role: "Multi-agent operations for commerce",
     status: "LIVE",
-    tagline: "Five AI operators. One approval desk.",
+    tagline: "The work runs. The signature stays.",
     body:
       "Care, Social, Marketing, Concierge and Ops read the inbox, the order book and the calendar. Each one drafts inside its own brief. Nothing leaves unsigned: every send, refund and stock write waits for a human at the boundary. Tenant rows are isolated in Postgres, and every claim in a draft points back to a record or a tool result.",
     facts: ["5 agents, 1 queue", "24 channels, 7 categories", "Row-level tenant isolation"],
@@ -199,7 +199,3 @@ export const layers: Layer[] = [
   },
 ];
 
-export const eurusdNotes = [
-  "The 2020 thesis found ARDL beat the random walk on direction: 81% against 45%.",
-  "This run re-estimates the same specification through November 2026 and adds a recursive simulation.",
-];

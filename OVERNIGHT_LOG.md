@@ -161,19 +161,19 @@ exists.
 | Random walk | 0.02234 | 0.0185 | 0.751 | n/a | — | — |
 | ARDL(4,4,0,2,2,2) | 0.02370 | 0.0194 | 0.787 | 43.2% | 0.1094 | 0.4759 |
 | Fundamental (levels) | 0.11819 | 0.1089 | 4.413 | 54.5% | 3.4e-11 (worse) | 1.0 |
-| XGBoost GPU, 10 seeds | 0.02260 | 0.0188 | 0.762 | 45.5% | 0.3742 | 1.0 |
+| XGBoost GPU, 10 seeds | 0.02271 | 0.0189 | 0.768 | 45.5% | 0.3303 | 1.0 |
 
-Recursive expanding-window simulation (refit at every origin, 1,000 stationary
-block-bootstrap residual paths, block length 6):
+Recursive expanding-window simulation (refit at every origin, 1,000 fixed-block
+bootstrap residual paths, block length 6, horizon-aware DM):
 
 | h | n | RMSE | MAE | MASE | Direction | DM p vs RW |
 |---|---:|---:|---:|---:|---:|---:|
 | 1 | 49 | 0.0235 | 0.0201 | 0.814 | 50.0% | 0.929 |
 | 2 | 48 | 0.0346 | 0.0271 | 1.098 | 42.6% | 0.508 |
-| 3 | 47 | 0.0409 | 0.0294 | 1.192 | 54.3% | 0.277 |
+| 3 | 47 | 0.0409 | 0.0294 | 1.192 | 54.3% | 0.349 |
 
 XGBoost: 300 Optuna trials in purged expanding-window CV (5 folds, 1-month
-embargo), `tree_method=hist`, `device=cuda`, 252 s tuning. Best CV MAE 0.02306.
+embargo), `tree_method=hist`, `device=cuda`, 346 s tuning. Best CV MAE 0.02306.
 The selected penalty is strong enough that **the model never splits**: every
 SHAP contribution is zero, so it forecasts a constant drift. That is reported
 on the dashboard as "NO SPLITS" rather than hidden behind an empty chart.
@@ -202,15 +202,17 @@ then evaluated on 37 non-overlapping 30-day windows from 2023-11-01.
 
 | Model | RMSE | MAE | MASE | MAPE | CRPS | 80% coverage |
 |---|---:|---:|---:|---:|---:|---:|
-| TTM-R3 zero-shot | 7866.4 | 5574.1 | 2.656 | 7.45% | 4670.5 | 72.8% |
-| TTM-R3 fine-tuned | 7847.2 | 5592.3 | 2.665 | 7.42% | 4654.1 | 75.4% |
-| Random walk | 7420.5 | 5180.1 | 2.468 | 6.81% | — | — |
-| ARIMA(1,1,1) | 7402.2 | 5167.6 | 2.462 | 6.80% | — | — |
-| XGBoost GPU | 12121.5 | 6904.2 | 3.290 | 8.72% | — | — |
+| TTM-R3 zero-shot | 7866.4 | 5574.1 | 1.621 | 7.45% | 4670.5 | 72.8% |
+| TTM-R3 fine-tuned | 7847.2 | 5592.3 | 1.627 | 7.42% | 4654.1 | 75.4% |
+| Random walk | 7420.5 | 5180.1 | 1.507 | 6.81% | — | — |
+| ARIMA(1,1,1) | 7402.2 | 5167.6 | 1.503 | 6.80% | — | — |
+| XGBoost GPU | 12121.5 | 6904.2 | 2.008 | 8.72% | — | — |
 
-Conformal 90% calibration on the fine-tuned model covers 83.2% (q = 1.255).
-The 80% band under-covers at 75.4%. Both numbers are exported and plotted; the
-page does not claim nominal coverage.
+MASE uses the 30-day naive error over the training record, not a one-day
+error scaled by sqrt(30). Split-conformal 90% calibration fits on the first 12
+windows and is scored on the remaining 25 held-out windows: coverage 80.0%
+(q = 1.255). The 80% band under-covers at 75.4%. Both numbers are exported and
+plotted; the page does not claim nominal coverage.
 
 Cost-adjusted signals, 10 bps per position change, research only:
 
@@ -491,3 +493,34 @@ Read: `seo-audit`, `webapp-testing`, `web-design-guidelines`, `impeccable`,
   shown, labelled.
 - Skill coverage is incomplete against AGENTS.md §1; the unread skills are
   listed per phase rather than claimed.
+
+---
+
+## 9. Audit pass 1 — corrections applied
+
+An independent audit compared every displayed number against the artifacts and
+the pipeline code. The following were fixed and the affected pipelines rerun:
+
+- **BTC MASE denominator.** Was a one-day error multiplied by `sqrt(30)`; now
+  the horizon-matched 30-day naive error over the training record. Random walk
+  1.507, fine-tuned 1.627, zero-shot 1.621.
+- **Conformal coverage.** Was fitted and scored on the same 37 windows. Now
+  fitted on the first 12 and scored on the remaining 25: 80.0% held-out.
+- **Recursive DM.** Now receives `h`, so h=2 and h=3 use the right long-run
+  variance and HLN correction (p = 0.530 and 0.349).
+- **XGBoost look-ahead.** Training stops strictly before the cutoff, predictions
+  are indexed at the target month, and CV folds never include future rows.
+  RMSE 0.02271, DM p 0.3303.
+- **Granger.** Rerun on monthly changes with integer lag search; previously every
+  cell was null. Table added to `/analysis`. XGBoost and random-walk rows match
+  because the tuned model forecasts constant drift, and the page says so.
+- **EUR table sample.** The page now states that metrics use the 44 months where
+  every model has a forecast, inside a 49-month test window.
+- **Mobile overflow.** `min-w-0` on chart frames; at 390 px scroll width equals
+  client width (381 px).
+- **Contrast.** `--color-dim` moved from `#64748b` to `#8fa2b8`; minimum 6.6:1
+  on the darkest panel.
+- **Home figures.** Months, random-walk direction and survival values now come
+  from the artifacts instead of literals.
+- **Copy.** D-LabZ tagline restored, flagship cards limited to the two owned
+  products, and the studies Granger note no longer claims Toda–Yamamoto.

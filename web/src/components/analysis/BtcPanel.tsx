@@ -235,8 +235,9 @@ export default function BtcPanel() {
               </div>
             ))}
             <p className="border-t border-hairline pt-4 text-[12px] leading-relaxed text-muted">
-              A 90% band that covers 68% of outcomes is too narrow. The conformal step rescales the
-              band using calibration windows, and the number above is what that bought.
+              A 90% band that covers 68% of outcomes is too narrow. The conformal step is fitted on
+              the first 12 walk-forward windows and scored on the other 25, so the number above is
+              held-out coverage, not calibration-set fit.
             </p>
           </div>
         </ChartFrame>

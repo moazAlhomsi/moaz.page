@@ -141,7 +141,7 @@ export default function EurusdPanel() {
       ) : (
         <ChartFrame
           title={`Recursive expanding-window forecast, h = ${horizon}`}
-          caption="Each point refits ARDL on data up to the origin, then forecasts forward. The bands come from 1,000 stationary block-bootstrap residual paths."
+          caption="Each point refits ARDL on data up to the origin, then forecasts forward. The bands come from 1,000 fixed-block bootstrap residual paths."
           actions={
             <Toggle<"1" | "2" | "3">
               value={horizon}
@@ -208,6 +208,43 @@ export default function EurusdPanel() {
           <DataNote>
             DM tests squared-error loss against the random walk. PT tests directional skill against
             a coin flip. A low p-value is evidence of a difference, not a guarantee it repeats.
+            Table computed on the {data.fixed_split.table[0]?.n ?? "—"} months where every model has
+            a forecast, though the test window spans {data.methodology.split.test_months} months.
+          </DataNote>
+        </ChartFrame>
+
+        <ChartFrame
+          title="Granger causality · forecast vs actual"
+          caption="Does the forecast's monthly change help predict the actual's change, beyond the actual's own lags? Lag-by-lag F-tests, p-values shown."
+        >
+          <div className="table-wrap">
+            <table className="data">
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  {[1, 2, 3, 4, 5, 6].map((lag) => <th key={lag}>Lag {lag}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {Object.entries(data.granger).map(([model, lags]) => (
+                  <tr key={model}>
+                    <td>{model}</td>
+                    {[1, 2, 3, 4, 5, 6].map((lag) => {
+                      const cell = lags[`lag_${lag}`];
+                      return (
+                        <td key={lag} className={(cell?.p ?? 1) < 0.05 ? "text-emerald" : "dim"}>
+                          {fmt.p(cell?.p ?? null)}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <DataNote>
+            The tuned XGBoost model never splits, so it forecasts a constant drift. Its differenced
+            forecasts therefore match the random walk and the two rows carry identical p-values.
           </DataNote>
         </ChartFrame>
 

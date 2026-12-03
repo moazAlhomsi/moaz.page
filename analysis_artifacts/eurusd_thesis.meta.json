@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-02T23:38:22.670469+00:00",
+  "generated_at": "2026-12-03T00:12:39.987544+00:00",
   "environment": {
     "python": "3.14.3",
     "platform": "Windows-11-10.0.26300-SP0",
@@ -30,7 +30,7 @@
     ],
     "publication_lag": "explanatory block shifted one month (t-1 information for a t+1 forecast)",
     "ardl_spec": "ARDL(4,4,0,2,2,2) on first differences, re-estimated on the extended sample",
-    "bootstrap": "1000 stationary block-bootstrap residual paths, block length 6",
+    "bootstrap": "1000 fixed-block bootstrap residual paths, block length 6",
     "xgboost": {
       "trials": 300,
       "seeds": 10,

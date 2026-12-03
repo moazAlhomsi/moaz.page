@@ -297,17 +297,24 @@ def pesaran_timmermann(actual: np.ndarray, pred: np.ndarray) -> tuple[float, flo
 
 
 def granger(actual: np.ndarray, forecast: np.ndarray, maxlag: int = 6) -> dict:
+    """Does the forecast's change help predict the actual's change? Tests on differences."""
+    import warnings
+
     from statsmodels.tsa.stattools import grangercausalitytests
 
-    df = pd.DataFrame({"actual": actual, "forecast": forecast}).dropna()
+    df = pd.DataFrame({"actual": actual, "forecast": forecast}).dropna().diff().dropna()
     out = {}
     for lag in range(1, maxlag + 1):
         try:
-            res = grangercausalitytests(df[["actual", "forecast"]], maxlag=[lag], verbose=False)
-            f_stat, p_val, _ = res[lag][0]["ssr_ftest"]
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                res = grangercausalitytests(df[["actual", "forecast"]], maxlag=lag, verbose=False)
+            f_stat, p_val = res[lag][0]["ssr_ftest"][:2]
+            if not (np.isfinite(f_stat) and np.isfinite(p_val)):
+                raise ValueError("non-finite test statistic")
             out[f"lag_{lag}"] = {"F": float(f_stat), "p": float(p_val)}
-        except Exception:
-            out[f"lag_{lag}"] = {"F": None, "p": None}
+        except Exception as exc:  # noqa: BLE001 - recorded, not hidden
+            out[f"lag_{lag}"] = {"F": None, "p": None, "error": type(exc).__name__}
     return out
 
 
@@ -375,19 +382,20 @@ def purged_splits(n: int, k: int = 5, embargo: int = 1):
     for i in range(k):
         lo = fold * (i + 1)
         hi = min(n, lo + fold)
-        train_idx = np.r_[0:max(0, lo - embargo), hi:n] if i == 0 else np.r_[0:max(0, lo - embargo)]
+        train_idx = np.r_[0:max(0, lo - embargo)]
         yield train_idx, np.arange(lo, hi)
 
 
 def run_xgb(f: pd.DataFrame, train_end: pd.Period) -> dict:
     import optuna
-    import shap
     import xgboost as xgb
     from sklearn.metrics import mean_absolute_error
 
     optuna.logging.set_verbosity(optuna.logging.WARNING)
     X, y = xgb_features(f)
-    train_mask = X.index <= train_end
+    # At feature month t the target is the t -> t+1 change, so the last
+    # training row must stay strictly before the cutoff.
+    train_mask = X.index < train_end
     Xtr, ytr = X[train_mask], y[train_mask]
     Xte, yte = X[~train_mask], y[~train_mask]
 
@@ -448,7 +456,7 @@ def run_xgb(f: pd.DataFrame, train_end: pd.Period) -> dict:
     importance = pd.Series(np.abs(sv).mean(axis=0), index=X.columns).sort_values(ascending=False)
 
     return dict(
-        pred=ens, actual=yte.to_numpy(), index=yte.index,
+        pred=ens, actual=yte.to_numpy(), index=yte.index + 1,
         best_params=best, best_value=float(study.best_value),
         n_trials=len(study.trials), tune_seconds=tune_seconds,
         conformal_q90=q90,
@@ -590,7 +598,7 @@ def main() -> int:
             continue
         rw_level = f["eurusd"].shift(h).reindex(pd.PeriodIndex(s["target"], freq="M"))
         dm, dmp = diebold_mariano(
-            s["error"].to_numpy(), s["actual"].to_numpy() - rw_level.to_numpy()
+            s["error"].to_numpy(), s["actual"].to_numpy() - rw_level.to_numpy(), h=h
         )
         sim_summary[str(h)] = {
             "n": int(len(s)),
@@ -716,7 +724,7 @@ def main() -> int:
             "dropped_features": build.dropped,
             "publication_lag": "explanatory block shifted one month (t-1 information for a t+1 forecast)",
             "ardl_spec": "ARDL(4,4,0,2,2,2) on first differences, re-estimated on the extended sample",
-            "bootstrap": f"{N_BOOT} stationary block-bootstrap residual paths, block length 6",
+            "bootstrap": f"{N_BOOT} fixed-block bootstrap residual paths, block length 6",
             "xgboost": {"trials": N_TRIALS, "seeds": len(SEEDS), "cv": "purged expanding-window, 5 folds, 1-month embargo",
                         "device": "cuda", "tree_method": "hist"},
         },

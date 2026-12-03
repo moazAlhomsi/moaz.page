@@ -174,8 +174,8 @@ function Granger() {
         <h3 className="mt-2 text-xl font-semibold">The egg leads the chicken. Not the other way round.</h3>
         <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-muted">
           {d.dataset.n} annual observations, {d.dataset.years[0]} to {d.dataset.years[1]}. Both
-          series are I(1), so the F-tests run on a VAR in levels and only the first p lags are
-          tested.
+          series are I(1). The F-tests are lag-by-lag Granger tests on the levels; each row tests
+          lags up to p jointly.
         </p>
         <div className="mt-5 grid grid-cols-2 gap-5 border-t border-hairline pt-4 md:grid-cols-4">
           <Stat label="ADF eggs" value={fmt.p(d.stationarity.eggs.p)} note="unit root not rejected" />
@@ -218,8 +218,8 @@ function Granger() {
         </div>
         <DataNote>
           Toda–Yamamoto applies when the series are integrated: add d_max extra lags to the VAR,
-          then test only the first p. The table above uses lag-by-lag tests on the differenced
-          series and should be read as a screen, not a proof.
+          then test only the first p. The table above is a lag-by-lag Granger test on levels, not a
+          Toda–Yamamoto-augmented VAR, and should be read as a screen, not a proof.
         </DataNote>
       </ChartFrame>
 

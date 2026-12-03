@@ -196,7 +196,9 @@ def main() -> int:
     print(f"BTC rows {len(close)} {close.index.min().date()} .. {close.index.max().date()}")
 
     train_close = close[close.index <= TRAIN_END].to_numpy()
-    naive_scale = float(np.mean(np.abs(np.diff(train_close[-365:])))) * math.sqrt(HORIZON)
+    # MASE denominator must be the horizon-matched naive error, not a
+    # one-day error inflated by sqrt(h).
+    naive_scale = float(np.mean(np.abs(train_close[HORIZON:] - train_close[:-HORIZON])))
 
     # ---- fine-tune -------------------------------------------------------
     ft_path = DATA / "ttm_r3_btc_finetuned"
@@ -302,12 +304,14 @@ def main() -> int:
         scores.append(np.abs(w["actual"] - qs[:, 4]) / np.maximum((qs[:, 8] - qs[:, 0]) / 2, 1e-9))
     qhat = float(np.quantile(scores, 0.9))
     cov90 = []
-    for w in windows:
+    for w in windows[cal_n:]:  # held-out windows only
         qs = w["ttm_finetuned"]
         half = (qs[:, 8] - qs[:, 0]) / 2 * qhat
         cov90.append(np.mean((w["actual"] >= qs[:, 4] - half) &
                              (w["actual"] <= qs[:, 4] + half)))
     metrics["ttm_finetuned"]["conformal_q"] = qhat
+    metrics["ttm_finetuned"]["conformal_cal_windows"] = cal_n
+    metrics["ttm_finetuned"]["conformal_eval_windows"] = len(windows) - cal_n
     metrics["ttm_finetuned"]["coverage_90_conformal"] = float(np.mean(cov90) * 100)
 
     # ---- cost-adjusted signal -------------------------------------------

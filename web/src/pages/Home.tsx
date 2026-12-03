@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { motion } from "motion/react";
 import { projects } from "../lib/content";
 import { fmt, useApi } from "../lib/api";
+import type { SurvivalArtifact } from "../lib/types";
 import type { BtcArtifact, EurusdArtifact } from "../lib/types";
 import ProjectCard from "../components/ProjectCard";
 import { Eyebrow, Reveal, SectionHead, Stat } from "../components/ui";
@@ -30,10 +31,13 @@ const principles = [
 export default function Home() {
   const eur = useApi<EurusdArtifact>("/analysis/eurusd/");
   const btc = useApi<BtcArtifact>("/analysis/btc/");
+  const surv = useApi<SurvivalArtifact>("/analysis/studies/survival/");
 
   const ardl = eur.status === "ready" ? eur.data.fixed_split.table.find((r) => r.model.startsWith("ARDL")) : undefined;
-  const rw = eur.status === "ready" ? eur.data.fixed_split.table.find((r) => r.model.startsWith("Random")) : undefined;
   const btcFt = btc.status === "ready" ? btc.data.metrics.ttm_finetuned : undefined;
+  const months = eur.status === "ready" ? eur.data.methodology.split.test_months : null;
+  const survP = surv.status === "ready" ? surv.data.logrank.p : null;
+  const survMedian = surv.status === "ready" ? surv.data.median_survival : null;
 
   const flagships = projects.filter((p) => p.tier === 3).slice(0, 2);
 
@@ -104,7 +108,7 @@ export default function Home() {
             </dl>
             <div className="mt-6 grid grid-cols-2 gap-4 border-t border-hairline pt-4">
               <div>
-                <p className="font-display text-xl font-semibold num">48</p>
+                <p className="font-display text-xl font-semibold num">{months ?? "—"}</p>
                 <p className="mono-label mt-1 text-[9px]">months out of sample</p>
               </div>
               <div>
@@ -159,7 +163,7 @@ export default function Home() {
             <div className="panel p-5">
               <p className="mono-label">EUR/USD · ARDL vs random walk</p>
               <p className="mt-4 font-display text-3xl font-semibold num">
-                {ardl && rw ? `${fmt.pct(ardl.direction_accuracy, 0)} vs ${fmt.pct(rw.direction_accuracy, 0)}` : "—"}
+                {ardl ? `${fmt.pct(ardl.direction_accuracy, 0)} vs n/a` : "—"}
               </p>
               <p className="mt-2 text-[12px] leading-relaxed text-muted">
                 Directional accuracy over 2022-11 to 2026-11. DM p-value against the walk:{" "}
@@ -180,10 +184,10 @@ export default function Home() {
             </div>
             <div className="panel p-5">
               <p className="mono-label">Survival · log-rank</p>
-              <p className="mt-4 font-display text-3xl font-semibold num">0.0013</p>
+              <p className="mt-4 font-display text-3xl font-semibold num">{survP !== null ? survP.toFixed(4) : "—"}</p>
               <p className="mt-2 text-[12px] leading-relaxed text-muted">
-                p-value for the sex difference in the NCCTG lung trial. Median survival 270 days
-                for men, 426 for women.
+                p-value for the sex difference in the NCCTG lung trial. Median survival{" "}
+                {survMedian?.Male ?? "—"} days for men, {survMedian?.Female ?? "—"} for women.
               </p>
             </div>
           </div>
